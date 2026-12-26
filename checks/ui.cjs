@@ -127,6 +127,48 @@ test('manual import is not priced silently with sample rates', () => {
   assert.equal(el('data').value, '');
   assert.match(el('inputError').textContent, /credential/);
 });
+test('format help never prefills an external issue or follows other validation errors', () => {
+  const { el, change } = fixture('zh');
+  const help = el('formatHelp');
+  const link = el('formatRequest');
+  assert.ok(help.hidden);
+  for (const raw of [
+    { id: 'private-placeholder', units: 'other' },
+    { input_tokens: 10 },
+    { prompt_tokens: 10, input_tokens: 10, output_tokens: 1 },
+    { input_tokens: 10, output_tokens: 1, audio_tokens: 8 },
+  ]) {
+    change('data', JSON.stringify(raw));
+    assert.ok(!help.hidden);
+    help.open = true;
+    assert.doesNotMatch(help.outerHTML, /private-placeholder/);
+    assert.equal(link.href, 'https://github.com/wlgljh/usage-receipt/issues/new?template=adapter.yml');
+    assert.equal(link.target, '_blank');
+    assert.ok(link.relList.contains('noreferrer') && link.relList.contains('noopener'));
+  }
+  assert.match(help.textContent, /虚构样例/);
+  el('language').click();
+  assert.ok(help.open && !help.hidden);
+  assert.match(help.textContent, /invented examples/);
+  for (const raw of ['{', '', '{"api_key":"test"}', '{"input_tokens":0,"output_tokens":10}']) {
+    change('data', raw);
+    assert.ok(help.hidden && !help.open);
+  }
+});
+test('both suggested formats parse to the same fresh, cached and output counts', () => {
+  const { el, change } = fixture('en');
+  const { audit } = require('../src/ledger.js');
+  const snippets = [...el('formatHelp').querySelectorAll('code')].map((c) => c.textContent);
+  assert.equal(snippets.length, 2);
+  for (const example of snippets) {
+    const { counts } = audit(example);
+    assert.deepEqual([counts.input, counts.read, counts.output], [600n, 400n, 100n]);
+    assert.equal(Object.values(counts).reduce((a, b) => a + b), 1100n);
+    change('data', example);
+    assert.ok(el('formatHelp').hidden && el('inputError').hidden);
+    assert.equal(el('A-read').value, '');
+  }
+});
 test('anonymous rows are gated and new paste needs confirmation again', () => {
   const { el, change } = fixture('en');
   const input = JSON.stringify(Array(2).fill({ input_tokens: 5, output_tokens: 0 }));

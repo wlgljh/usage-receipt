@@ -18,6 +18,20 @@ const labels = {
   s2: ['示例 · OpenAI 缓存写入', 'Example · OpenAI cache writes'],
   s3: ['示例 · 分组价格快照', 'Example · Two published rates'],
   data: ['JSON 或 JSONL · 仅需脱敏后的用量', 'JSON or JSONL · Redacted usage only'],
+  formatTitle: ['对照输入格式或说明适配需求', 'Compare formats or request an adapter'],
+  formatCompare: [
+    '下面两个虚构例子任选一个单独试算。每条都是 600 个普通输入、400 个缓存读取和 100 个输出 Token。',
+    'Try either example on its own. Each has 600 fresh input tokens, 400 cache reads and 100 output tokens.',
+  ],
+  formatAdvice: [
+    '第一条的输入总量含缓存读取，第二条分开计数。请先核对原始字段的含义，保留实际计费项。',
+    'The first input count includes cache reads. The second excludes them. Check field definitions and keep all billed items.',
+  ],
+  formatRequest: ['在 GitHub 说明适配需求', 'Request a format on GitHub'],
+  formatPrivacy: [
+    '表单在新标签页打开，不带入输入内容。讨论公开，请只写虚构样例。',
+    'The public form opens in a new tab without your input. Use invented examples only.',
+  ],
   limits: [
     '最多 4 MiB、2 万条。请勿粘贴密钥或对话。',
     'Up to 4 MiB or 20,000 rows. Omit keys and conversations.',
@@ -384,6 +398,9 @@ function render() {
   flag(by('repeat'), !validRepeat);
   show(by('repeatError'), validRepeat ? '' : t('error_repeat'));
   show(by('inputError'), pageError ? errorText(pageError) : '');
+  const help = by('formatHelp');
+  help.hidden = !['record', 'missing', 'ambiguous', 'unsupported'].includes(pageError?.code);
+  if (help.hidden) help.open = false;
   flag(by('data'), !!pageError && pageError.code !== 'empty');
   const qty = (n, s) => group(n) + ' ' + s + (n === 1 ? '' : 's');
   by('summary').textContent = current

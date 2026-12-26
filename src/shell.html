@@ -112,6 +112,24 @@
             ></label
           >
           <p id="inputError" class="err" hidden></p>
+          <details id="formatHelp" hidden>
+            <summary data-t="formatTitle">对照输入格式或说明适配需求</summary>
+            <p data-t="formatCompare"></p>
+            <strong>Responses</strong>
+            <code>{"input_tokens":1000,"input_tokens_details":{"cached_tokens":400},"output_tokens":100}</code>
+            <strong>Messages</strong>
+            <code>{"input_tokens":600,"cache_read_input_tokens":400,"output_tokens":100}</code>
+            <p data-t="formatAdvice"></p>
+            <a
+              id="formatRequest"
+              href="https://github.com/wlgljh/usage-receipt/issues/new?template=adapter.yml"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-t="formatRequest"
+              >在 GitHub 说明适配需求</a
+            >
+            <p data-t="formatPrivacy"></p>
+          </details>
           <div class="parse" id="summary"></div>
           <div class="repeat">
             <label for="repeat" data-t="repeat">按整批用量重复</label>
