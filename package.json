@@ -1,0 +1,20 @@
+{
+  "name": "usage-receipt",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Replay a single-model text workload against two price sheets, offline.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node --test test/ledger.test.cjs",
+    "example": "node receipt.cjs examples/usage.jsonl examples/rates.json 1000",
+    "test:ui": "node --test checks/ui.cjs"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0",
+    "css-tree": "3.1.0"
+  }
+}

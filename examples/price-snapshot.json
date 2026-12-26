@@ -1,0 +1,8 @@
+{
+  "source":"https://tokenlynk.online/api/pricing",
+  "as_of":"2026-12-26T03:56:08Z",
+  "price_unit":"per_1m_tokens",
+  "model":"deepseek-v4.1-flash",
+  "A":{"group":"deepseek稳定","input":"0.2","read":"0.004","output":"0.8"},
+  "B":{"group":"deepseek满血","input":"0.4","read":"0.008","output":"1.6"}
+}

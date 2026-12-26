@@ -1,0 +1,5 @@
+{
+  "model": "example-text",
+  "A": {"input":"2.00", "read":"0.40", "output":"8.00"},
+  "B": {"input":"2.25", "read":"0.10", "output":"8.50"}
+}

@@ -1,0 +1,16 @@
+{
+  "type":"response.completed",
+  "response":{
+    "id":"sample-three",
+    "model":"example-responses",
+    "usage":{
+      "input_tokens":12000,
+      "input_tokens_details":{
+        "cached_tokens":4000,
+        "cache_write_tokens":7000,
+        "cache_write_tokens_details":{"ttl_30m_tokens":6000,"ttl_12h_tokens":1000}
+      },
+      "output_tokens":1200
+    }
+  }
+}

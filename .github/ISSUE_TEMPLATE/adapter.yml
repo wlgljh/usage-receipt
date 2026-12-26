@@ -1,0 +1,37 @@
+name: Input adapter · 适配其他格式
+description: Request a parser or describe a usage format with synthetic examples. 仅限虚构样例。
+title: "[Adapter] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. No personal data, real log lines, keys, payment information or private URLs. Use invented records.
+        讨论公开。只放自己编造的示例，不要上传客户数据、日志原件、密钥、付款信息或私有地址。
+  - type: textarea
+    id: format
+    attributes:
+      label: Format and sample · 格式与虚构样例
+      description: Provide one to three synthetic records, field definitions and units.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result · 期望结果
+      description: Include cache accounting, duplicate rules and one expected total.
+    validations:
+      required: true
+  - type: dropdown
+    id: purpose
+    attributes:
+      label: Request type · 类型
+      options:
+        - Community feature request · 社区功能建议
+        - Request a separate estimate for custom work · 询问定制报价
+    validations:
+      required: true
+  - type: input
+    id: constraints
+    attributes:
+      label: Optional scope, target date and budget · 可选的范围、期望日期和预算
+      description: No commitment is made by either side. AI-assisted work only. 这里只交流范围，不构成交易。

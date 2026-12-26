@@ -1,0 +1,50 @@
+# Usage Receipt · API 用量复算
+
+同样两次请求，A 的普通输入和输出都便宜，整批却贵了 4.10 美元。差额出在缓存命中。
+
+[在线试用](https://wlgljh.github.io/usage-receipt/#zh) · [下载单文件离线版](https://github.com/wlgljh/usage-receipt/releases/latest/download/usage-receipt.html) · [English](README.md)
+
+## 先看一笔账
+
+[三条示例](examples/usage.jsonl)中，两条是同一编号、同一用量的回执。去掉重复项后，两次请求总输入是 44,000，其中 30,000 命中缓存。下面采用虚构报价，把这批用量重复 1,000 次。
+
+| 计费项 | 重复后用量 | A 单价 / 百万 | B 单价 / 百万 | A 小计 | B 小计 |
+|---|---:|---:|---:|---:|---:|
+| 普通输入 | 14,000,000 | $2.00 | $2.25 | $28.00 | $31.50 |
+| 缓存读取 | 30,000,000 | $0.40 | $0.10 | $12.00 | $3.00 |
+| 输出 | 2,800,000 | $8.00 | $8.50 | $22.40 | $23.80 |
+| **合计** | **46,800,000** | | | **$62.40** | **$58.30** |
+
+B 在普通输入和输出上多算 4.90 美元，在缓存读取上省了 9 美元。把缓存命中当作普通输入再加收一次，A 会额外多出 60 美元。
+
+## 换成自己的数据
+
+1. 下载后用浏览器打开 HTML。每批只用一个文本模型和一种计费条件。粘贴脱敏后的最终回执、用量对象、JSON 数组或 JSONL，支持 4 MiB 以内、最多 20,000 条。
+2. 由示例切换到真实数据时，示例价格会清空。填写每百万 Token 的价格，免费项请填 0。按同一缓存命中情况重复整批用量，默认一次。
+3. 查看差额和逐项明细。导出的 JSON 包含计数、用量、单价、费用和差额，省略请求编号、模型名、原文和路径。分享前自行检查商业敏感信息。
+
+只需用量。请求编号可换成稳定的假名以便去重。请先删除密钥、客户身份、提示词和回复内容。网页本身没有联网计算、埋点或本地存储。对外链接仅在点击后打开。
+
+[OpenAI 的输入统计](https://developers.openai.com/api/docs/guides/prompt-caching)包含缓存命中和单列的写入。普通输入先扣这两项。[Claude Messages](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)另外报告缓存读取、创建和普通输入。未拆分时长的写入要单独填价。若不能确定有效价格，先按计费条件拆分。遇到重号冲突、用量不平或缺价会停止计算。具体字段和不适用情况见 [FORMAT.md](FORMAT.md)。
+
+前三组示例的价格是虚构的。第四组使用合成用量与项目关联服务[飞梁 API 的公开报价](https://tokenlynk.online/api/pricing)，取自 2026 年 12 月 26 日的两个分组。美元标记代表站内调用额度，分组能力可能不同。飞梁不向中国大陆境内用户提供服务，其他地区请查看[服务地区说明](https://tokenlynk.online/legal/supported-regions)。本工具离线可用，无需任何服务账号。
+
+## 自行复验
+
+使用 Node.js 20 或更新版本，命令行和单文件构建均无需安装依赖。
+
+```sh
+node receipt.cjs examples/usage.jsonl examples/rates.json 1000
+node receipt.cjs examples/mixed-ttl.json examples/ttl-rates.json
+node receipt.cjs examples/writes.json examples/ttl-rates.json
+node --test test/ledger.test.cjs
+node build.cjs
+```
+
+第一条应得到 62.4、58.3 和差额 -4.1。可选的本地 DOM 单元测试见[构建与检查](README.md#build-and-checks)。
+
+## 适配其他格式
+
+可以用[适配需求表](https://github.com/wlgljh/usage-receipt/issues/new?template=adapter.yml)提交虚构样例。报错和功能建议免费。需要定制解析器及回归用例时，单一格式的小改动参考价 39 元起，范围、费用、档期及验收条件另行确认。开发会使用 AI 辅助。请勿在公开讨论里发布真实账单、密钥、联系方式或收款信息。
+
+MIT 开源，使用 Codex 开发。

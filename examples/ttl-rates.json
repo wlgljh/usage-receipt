@@ -1,0 +1,4 @@
+{
+  "A": {"input":"2.00","read":"0.40","output":"8.00","write5m":"2.50","write1h":"4.00","write30m":"2.50","write12h":"5.00"},
+  "B": {"input":"2.25","read":"0.10","output":"8.50","write5m":"2.70","write1h":"4.20","write30m":"2.70","write12h":"5.20"}
+}

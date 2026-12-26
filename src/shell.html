@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-__CSP_HASH__'; connect-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="Compare two rate cards on your own machine. Count API cache reads, cache writes and duplicate usage receipts. 离线复算文本 API 用量与缓存，比较两份报价。"
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg viewBox='0 0 36 36' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='36' height='36' rx='8' fill='%231c45ad'/%3E%3Cpath fill='white' d='M9 6h18v24l-5-3-4 3-4-3-5 3z'/%3E%3Cpath stroke='%231c45ad' stroke-width='3' d='M13 13h10m-10 6h7'/%3E%3C/svg%3E"
+    />
+    <title>Usage Receipt · API 用量复算</title>
+    <style>
+      /* STYLE */
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main" data-t="skip">进入计算区</a>
+    <header>
+      <div class="shell bar">
+        <div class="brand">
+          <svg aria-hidden="true" width="35" height="35" viewBox="0 0 36 36">
+            <rect width="36" height="36" rx="8" fill="#2146b3" />
+            <path fill="white" d="M9 6h18v24l-5-3-4 3-4-3-5 3z" />
+            <path stroke="#2146b3" stroke-width="3" d="M13 13h10m-10 6h7" />
+          </svg>
+          <span>Usage Receipt</span>
+        </div>
+        <nav aria-label="Tools">
+          <a href="#method" data-t="how">算法说明</a
+          ><button id="language" class="quiet" lang="en">English</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="shell">
+      <section class="heading">
+        <div>
+          <h1 data-t="title">同一份用量，两份报价</h1>
+          <p data-t="intro">导入单一模型的文本用量，核对缓存读写和重复回执。</p>
+        </div>
+        <div class="local">
+          <svg
+            width="17"
+            height="17"
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <rect x="5" y="10" width="14" height="11" rx="2" />
+            <path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3" />
+          </svg>
+          <span data-t="local">本地计算 · 不上传内容</span>
+        </div>
+      </section>
+      <noscript>请启用 JavaScript 在设备上计算。Enable JavaScript for local calculations.</noscript>
+      <div class="layout">
+        <section class="paper input">
+          <div class="sub">
+            <h2><span class="step">01</span><span data-t="source">用量记录</span></h2>
+            <button id="clear" class="under" data-t="clear">清空</button>
+          </div>
+          <div class="load">
+            <label class="sr" for="samples" data-t="demos">载入示例</label>
+            <select id="samples">
+              <option value="" data-t="demos">载入示例</option>
+              <option value="0" data-t="s0">示例 · 重复回执</option>
+              <option value="1" data-t="s1">示例 · Claude 混合写入</option>
+              <option value="2" data-t="s2">示例 · OpenAI 缓存写入</option>
+              <option value="3" data-t="s3">示例 · 分组价格快照</option>
+            </select>
+            <button id="open" class="quiet">
+              <svg
+                width="17"
+                height="17"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5" />
+              </svg>
+              <span data-t="file">打开文件</span>
+            </button>
+            <input hidden id="file" type="file" accept=".json,.jsonl,.ndjson,application/json" />
+          </div>
+          <label for="data" class="format" data-t="data">JSON 或 JSONL · 仅需脱敏后的用量</label>
+          <textarea
+            id="data"
+            rows="7"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            wrap="soft"
+            aria-describedby="limits inputError"
+            placeholder='{"input_tokens":1200,"output_tokens":280}'
+          ></textarea>
+          <div id="limits" class="hint" data-t="limits">最多 4 MiB、2 万条。请勿粘贴密钥或对话。</div>
+          <label id="anon" class="check" hidden
+            ><input type="checkbox" id="distinct" /><span data-t="distinct"
+              >确认每条无编号记录均为独立请求</span
+            ></label
+          >
+          <p id="inputError" class="err" hidden></p>
+          <div class="parse" id="summary"></div>
+          <div class="repeat">
+            <label for="repeat" data-t="repeat">按整批用量重复</label>
+            <div>
+              <input
+                id="repeat"
+                inputmode="numeric"
+                maxlength="7"
+                value="1000"
+                autocomplete="off"
+                aria-describedby="repeatError"
+              />
+              <span data-t="times">次</span>
+            </div>
+          </div>
+          <p id="repeatError" class="err" hidden></p>
+        </section>
+        <section class="ticket" aria-labelledby="resultName">
+          <div class="sub">
+            <h2 id="resultName" data-t="result">费用对比</h2>
+            <div class="pill" id="mode"></div>
+          </div>
+          <div id="ready">
+            <div class="delta" id="delta" dir="ltr"></div>
+            <p id="savings"></p>
+            <div id="chart" aria-hidden="true"></div>
+            <div class="legend" id="legend" aria-hidden="true"></div>
+          </div>
+          <p hidden id="hold"></p>
+          <div class="ticketFoot">
+            <p class="note" id="project"></p>
+            <button id="download" class="inverse">
+              <svg
+                width="17"
+                height="17"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M12 4v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+              </svg>
+              <span data-t="download">导出汇总</span>
+            </button>
+          </div>
+        </section>
+      </div>
+      <section id="rates" class="paper detail">
+        <div class="sub">
+          <h2><span class="step">02</span><span data-t="rates">单价与明细</span></h2>
+          <button class="under" id="flip" data-t="flip">互换 A 与 B</button>
+        </div>
+        <p class="hint" id="units" data-t="units">
+          填写每百万 Token 的美元单价，明细显示整批重复后的用量。
+        </p>
+        <p id="pricingNote"></p>
+        <div id="table">
+          <div class="line cols" aria-hidden="true">
+            <span data-t="bucket">计费项</span><span>Tokens</span> <span data-t="rateA">A 单价</span
+            ><span data-t="costA">A 小计</span> <span data-t="rateB">B 单价</span
+            ><span data-t="costB">B 小计</span>
+          </div>
+          <div id="items"></div>
+          <div class="line sum">
+            <strong data-t="sum">合计</strong><span id="tokens"></span><strong id="sumA"></strong
+            ><strong id="sumB"></strong>
+          </div>
+        </div>
+        <p class="err" id="priceError" hidden></p>
+        <p class="hint" id="caveat" data-t="caveat">
+          仅估算文本 Token。未计入阶梯价、批处理折扣、工具费、税费、最低扣费或平台舍入。
+        </p>
+      </section>
+      <section id="method" class="paper method">
+        <h2 data-t="how">算法说明</h2>
+        <details>
+          <summary data-t="q1">缓存命中会再算一次输入吗？</summary>
+          <p data-t="a1"></p>
+        </details>
+        <details>
+          <summary data-t="q2">哪些记录可以一起计算？</summary>
+          <p data-t="a2"></p>
+        </details>
+        <details>
+          <summary data-t="q3">导出会包含哪些数据？</summary>
+          <p data-t="a3"></p>
+        </details>
+        <details>
+          <summary data-t="q4">示例单价从哪里来？</summary>
+          <p data-t="a4"></p>
+          <div class="refs">
+            <a
+              href="https://tokenlynk.online/api/pricing"
+              rel="noopener noreferrer"
+              target="_blank"
+              data-t="feed"
+              >公开报价 JSON</a
+            ><a
+              href="https://tokenlynk.online/legal/supported-regions"
+              rel="noopener noreferrer"
+              target="_blank"
+              data-t="region"
+              >服务地区说明</a
+            >
+          </div>
+        </details>
+      </section>
+      <p class="sr" role="status" id="announce" aria-atomic="true"></p>
+    </main>
+    <footer class="shell">
+      <span>Usage Receipt · v1.0</span>
+      <div class="refs">
+        <a href="https://github.com/wlgljh/usage-receipt" rel="noreferrer">GitHub</a
+        ><a
+          href="https://github.com/wlgljh/usage-receipt/releases/latest"
+          rel="noreferrer"
+          data-t="offline"
+          >离线版</a
+        >
+      </div>
+    </footer>
+    <script>
+      /* SCRIPT */
+    </script>
+  </body>
+</html>

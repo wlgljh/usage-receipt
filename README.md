@@ -1,0 +1,65 @@
+# Usage Receipt
+
+Replay a text API workload against two price sheets and see which line items explain the difference. One HTML file, zero runtime dependencies, no telemetry. English and 简体中文.
+
+[Try it in English](https://wlgljh.github.io/usage-receipt/#en) · [中文版](https://wlgljh.github.io/usage-receipt/#zh) · [Download the offline file](https://github.com/wlgljh/usage-receipt/releases/latest/download/usage-receipt.html) · [中文说明](README.zh.md)
+
+**Why check the receipt?** Take the included [three records](examples/usage.jsonl). One is a duplicate. The two distinct requests report 44,000 input tokens in all. Of those, 30,000 were cached. Pricing 44,000 at the fresh rate and then adding cache charges again would overstate card A by $60 after 1,000 batches.
+
+| Charge at 1,000 batches | Tokens | A per million | B per million | A cost | B cost |
+|---|---:|---:|---:|---:|---:|
+| Fresh input | 14,000,000 | $2.00 | $2.25 | $28.00 | $31.50 |
+| Cache reads | 30,000,000 | $0.40 | $0.10 | $12.00 | $3.00 |
+| Output | 2,800,000 | $8.00 | $8.50 | $22.40 | $23.80 |
+| **Total** | **46,800,000** | | | **$62.40** | **$58.30** |
+
+B charges more for fresh input and output, yet costs $4.10 less for this workload. Prices in this example are fictional.
+
+## Use a real workload
+
+1. Open the offline HTML. Use redacted final receipts from **one text model and one billing policy**. Paste JSON, a JSON array or newline-delimited JSON, up to 4 MiB and 20,000 entries.
+2. Fill in both sets of rates per million tokens. Supply explicit zeros for free items. When you replace a demo with your data the example prices are cleared.
+3. Inspect the repeat count. It multiplies the entire batch including its cache pattern. Export the aggregate JSON to keep every amount at full precision.
+
+Keep the original request ID or replace it with a stable pseudonym before importing. No keys, authorizations, customer identifiers, prompts or generated text are required. For maximum isolation download the file first and open it offline. Exported totals and rates may still be commercially sensitive.
+
+## CLI
+
+Node.js 20 or later. The commands below require no package installation.
+
+```sh
+node receipt.cjs examples/usage.jsonl examples/rates.json 1000
+node receipt.cjs examples/mixed-ttl.json examples/ttl-rates.json
+node receipt.cjs examples/writes.json examples/ttl-rates.json
+node receipt.cjs examples/compatible.json examples/price-snapshot.json
+```
+
+The CLI also reads from stdin when the first argument is `-`. Add `--distinct` only if records with missing IDs are guaranteed distinct. Set `model` in the rate file for an exact model check. Exit code 2 indicates failure. Diagnostics are on stderr with no raw inputs or file paths. No partial report is produced.
+
+## Counting conventions
+
+- [OpenAI prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching) · For Responses and Chat Completions, fresh input equals the total input less cached reads and separately reported writes. The 30-minute and 12-hour write buckets do not overlap. Reasoning tokens are already included in output.
+- [Claude prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) · Messages reports fresh input separately from cache reads and creation. The 5-minute and 1-hour creation buckets must reconcile with the aggregate when both are present.
+- A positive write total without a breakdown requires a separate `writeOther` rate. You must determine the effective rate yourself. Split different retention policies into separate files if the price is unclear.
+- An ID with the same normalized vector counts once. A conflicting ID, a mixture of model names, a missing price on a used bucket, or an inconsistent total stops the batch. Array indices and line numbers start at one.
+- Each rate permits up to nine decimal places. Integer arithmetic preserves 15 decimal places in the resulting USD estimate. Use decimal strings for rates. Counts must be nonnegative safe integers in JSON.
+- The compact schema and a list of boundaries are in [FORMAT.md](FORMAT.md).
+
+The first three demos use invented rates. The fourth pairs synthetic usage with [two published prices](examples/price-snapshot.json) taken from the [TokenLynk feed](https://tokenlynk.online/api/pricing) on 26 December 2026. The project is affiliated with that service. There, the USD label refers to account credits. Capabilities may vary. Its [supported regions](https://tokenlynk.online/legal/supported-regions) exclude mainland China. Usage Receipt itself runs offline and needs no service account.
+
+## Build and checks
+
+```sh
+node build.cjs
+node --test test/ledger.test.cjs
+npm ci --ignore-scripts
+npm run test:ui
+```
+
+Only the optional DOM checks use development dependencies. The ledger tests include 3,276 small cache splits, exact totals, duplicate handling, input limits and CLI error redaction. The UI suite checks both languages, sample flows, error recovery, CSS parsing and the script hash in the content policy. DOM tests do not measure device layout.
+
+## Request an adapter
+
+[Describe an input format](https://github.com/wlgljh/usage-receipt/issues/new?template=adapter.yml) with **fictional rows only**. Public bug reports and feature requests are free. If you need a custom parser and a runnable regression test, indicate your scope and budget. A small single-format adaptation starts at CNY 39, subject to agreement on the sample, acceptance criteria, price and availability. Work is AI-assisted. No deposits or payment information in issues.
+
+MIT · Built with Codex. See [LICENSE](LICENSE).
