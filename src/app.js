@@ -17,7 +17,32 @@ const labels = {
   s1: ['示例 · Claude 混合写入', 'Example · Claude cache writes'],
   s2: ['示例 · OpenAI 缓存写入', 'Example · OpenAI cache writes'],
   s3: ['示例 · 分组价格快照', 'Example · Two published rates'],
-  data: ['JSON 或 JSONL · 仅需脱敏后的用量', 'JSON or JSONL · Redacted usage only'],
+  s4: ['示例 · CSV 表格', 'Example · CSV table'],
+  data: ['JSON、JSONL 或表格 · 仅需脱敏后的用量', 'JSON, JSONL or table · Redacted usage only'],
+  sheetHelp: ['从表格粘贴 · 下载 CSV 模板', 'Paste a table or get a CSV template'],
+  sheetHow: [
+    '复制表头和数据行一起粘贴，或打开 UTF-8 CSV、TSV 文件。先看输入数字是否已包含缓存读写，再选对应模板。',
+    'Paste cells with their headers or open a UTF-8 CSV or TSV. Pick the template that matches how the input tokens are counted.',
+  ],
+  inclusive: ['输入总量含缓存读写', 'Input includes cache reads and writes'],
+  separate: ['普通输入不含缓存读写', 'Fresh input excludes all cache tokens'],
+  headerAll: ['请求编号,输入总量,缓存读取,输出,总用量', 'id,total_input,cache_read,output,total_tokens'],
+  headerFresh: ['请求编号,普通输入,缓存读取,输出,总用量', 'id,fresh_input,cache_read,output,total_tokens'],
+  saveAll: ['下载输入总量模板 ↓', 'Get total-input CSV ↓'],
+  saveFresh: ['下载普通输入模板 ↓', 'Get fresh-input CSV ↓'],
+  sheetTip: [
+    '两行示例都是 600 普通输入、400 缓存读取、100 输出。请替换示例行。编号按文本保存，保留前导零。总用量列可省略，保留它能交叉核对。',
+    'Both examples mean 600 fresh, 400 cached and 100 output. Replace the sample row. Preserve IDs as text, including leading zeros. Keep the optional total to cross-check the counts.',
+  ],
+  sheetLimits: [
+    '每行一次已完成的文本请求，整批限一个模型。没有读取时填 0。如有缓存写入，务必按下方字段说明增加对应列。未知列会报错。',
+    'Use one completed text request per row and a single model. Enter 0 for no reads. Include every billed write using the extra columns below. Unrecognized columns stop the calculation.',
+  ],
+  sheetSpec: ['全部表头和写入时长 ↗', 'Columns and write durations ↗'],
+  adapterInfo: [
+    '报告问题、建议格式免费。单一格式的小型解析器定制参考价 39 元起，含回归用例，采用 AI 辅助开发。提交需求不产生订单。',
+    'Bug reports and format suggestions are free. Small custom parsers for one format start at CNY 39 with tests and AI assistance. A request is not an order.',
+  ],
   formatTitle: ['对照输入格式或说明适配需求', 'Compare formats or request an adapter'],
   formatCompare: [
     '下面两个虚构例子任选一个单独试算。每条都是 600 个普通输入、400 个缓存读取和 100 个输出 Token。',
@@ -72,8 +97,8 @@ const labels = {
   ],
   q2: ['哪些记录可以一起计算？', 'Which records can I combine?'],
   a2: [
-    '可粘贴一条最终用量、JSON 数组或每行一个 JSON 对象。每份文件只放一个模型，所有记录必须使用相同的计费规则。相同 ID 和用量仅计一次。重复 ID 用量冲突、总数不符或缺失单价时停止估算。不要导入流式增量、音视频、工具或优惠套餐账单。',
-    'Use final usage objects, a JSON array or one JSON object per line. Keep one model and one billing policy in a batch. Matching IDs with equal usage count once. Conflicting IDs, inconsistent totals or missing rates block the estimate. Leave out partial streams, media, tools and special plans.',
+    '可粘贴一条最终用量、JSON 数组、每行一个 JSON 对象或带表头的 CSV、TSV。每份文件只放一个模型，所有记录必须使用相同的计费规则。相同 ID 和用量仅计一次。重复 ID 用量冲突、总数不符或缺失单价时停止估算。不要导入流式增量、音视频、工具或优惠套餐账单。',
+    'Use final usage objects, a JSON array, one JSON object per line or a CSV or TSV with headers. Keep one model and one billing policy in a batch. Matching IDs with equal usage count once. Conflicting IDs, inconsistent totals or missing rates block the estimate. Leave out partial streams, media, tools and special plans.',
   ],
   q3: ['导出会包含哪些数据？', 'What does the export contain?'],
   a3: [
@@ -82,8 +107,8 @@ const labels = {
   ],
   q4: ['示例单价从哪里来？', 'Where do the sample rates come from?'],
   a4: [
-    '前三组是虚构报价。第四组由维护者从关联服务飞梁 API 的公开价目中选取，记录时间为 2026 年 12 月 26 日。美元标记表示站内额度，使用合成用量展示算法。分组能力可能不同，价格会变化。飞梁不向中国大陆境内用户提供服务，其他地区以其服务地区说明为准。以下链接会在新标签页打开。',
-    'The first three examples use fictional prices. The fourth uses synthetic usage and a 26 Dec 2026 snapshot from TokenLynk, a service affiliated with this project. USD there denotes account credits. Rates change and groups may differ in capability. TokenLynk does not serve users in mainland China. Check regional restrictions. These links open a new tab.',
+    '除第四组以外，示例价格均为虚构。第四组由维护者从关联服务飞梁 API 的公开价目中选取，记录时间为 2026 年 12 月 26 日。美元标记表示站内额度，使用合成用量展示算法。分组能力可能不同，价格会变化。飞梁不向中国大陆境内用户提供服务，其他地区以其服务地区说明为准。以下链接会在新标签页打开。',
+    'All but the fourth example use fictional rates. The fourth uses synthetic usage and a 26 Dec 2026 snapshot from TokenLynk, a service affiliated with this project. USD there denotes account credits. Rates change and groups may differ in capability. TokenLynk does not serve users in mainland China. Check regional restrictions. These links open a new tab.',
   ],
   feed: ['公开报价 JSON', 'Public rates JSON'],
   region: ['服务地区说明', 'Supported regions'],
@@ -107,10 +132,25 @@ const labels = {
     '请检查 JSON 语法，JSONL 每行放一个完整对象。',
     'Check JSON syntax. Use one complete object per JSONL line.',
   ],
-  error_record: [
-    '格式无法识别。请使用最终回执或 usage 对象。',
-    'Use a final response or a usage object.',
+  error_tableSyntax: [
+    '请检查引号、分隔符和行长。每条记录限一行。',
+    'Check delimiters, quotes and line length. Use one physical line per row.',
   ],
+  error_tableColumns: [
+    '存在未知、空白或重复的表头。请对照下方模板确认全部计费项。',
+    'Unknown, blank or repeated header. Check every billed item against the templates below.',
+  ],
+  error_tableWidth: ['该行的列数与表头不一致。', 'Column count does not match the header.'],
+  error_tableBasis: [
+    '输入总量和普通输入只保留一列，按实际计数方式选择。',
+    'Choose exactly one input column, total_input or fresh_input.',
+  ],
+  error_tableRequired: [
+    '缺少必要列。没有缓存读取时仍须填写 0。',
+    'Required column missing. Enter 0 if there are no cache reads.',
+  ],
+  error_tableEmpty: ['表头下至少需要一条用量记录。', 'Add at least one record below the header.'],
+  error_record: ['格式无法识别。请使用最终回执或 usage 对象。', 'Use a final response or a usage object.'],
   error_partial: [
     '不支持增量或未完成的回执。',
     'Streaming chunks and incomplete responses are not supported.',
@@ -146,9 +186,8 @@ const labels = {
   error_file: ['文件读取失败。请使用 UTF-8 文本。', 'File read failed. Use UTF-8 text.'],
   error_default: ['无法完成计算，请检查输入。', 'Unable to calculate. Check the input.'],
 };
-let en =
-  location.hash === '#en' ||
-  (location.hash !== '#zh' && !navigator.language?.toLowerCase().startsWith('zh'));
+const initial = /^#(zh|en)(\/csv)?$/.exec(location.hash);
+let en = initial ? initial[1] === 'en' : !navigator.language?.toLowerCase().startsWith('zh');
 let current = null,
   report = null,
   scenario = null,
@@ -326,11 +365,7 @@ function retentionMessage(s) {
     const n = group(bounds.maxTokens),
       step = bounds.maxPercentStep + '%';
     return say(
-      'B 的读取价高于普通输入价。最多保留 ' +
-        n +
-        ' 个缓存 Token 时，B 不比 A 贵。滑块上限为 ' +
-        step +
-        '。',
+      'B 的读取价高于普通输入价。最多保留 ' + n + ' 个缓存 Token 时，B 不比 A 贵。滑块上限为 ' + step + '。',
       'Reads cost more than fresh input on B. B matches or beats A up to ' +
         n +
         ' cached tokens. The last qualifying step is ' +
@@ -388,9 +423,35 @@ function simulate() {
   );
 }
 
+function tableCheck() {
+  const visible = Boolean(current?.tableBasis);
+  by('tableCheck').hidden = !visible;
+  by('basis').textContent = '';
+  by('equation').textContent = '';
+  if (!visible) return;
+  const totalFirst = current.tableBasis === 'total_input';
+  const v = current.counts;
+  const writes = v.write5m + v.write1h + v.write30m + v.write12h + v.writeOther;
+  const fresh = group(v.input),
+    reads = group(v.read),
+    write = group(writes);
+  const total = group(v.input + v.read + writes);
+  by('basis').textContent =
+    t(totalFirst ? 'inclusive' : 'separate') +
+    ' · ' +
+    (current.checkedTotals
+      ? say('各行合计一致', 'Row totals match')
+      : say('未附合计列', 'No totals supplied'));
+  const eq = totalFirst
+    ? say('普通输入 = ', 'Fresh input = ') + total + ' − ' + reads + ' − ' + write + ' = ' + fresh
+    : say('输入总量 = ', 'Total input = ') + fresh + ' + ' + reads + ' + ' + write + ' = ' + total;
+  by('equation').textContent = eq + say('（去重后，未重复）', ' (deduplicated, before repeats)');
+}
+
 function render() {
   report = null;
   explainRates();
+  tableCheck();
   const rawRepeat = by('repeat').value.trim();
   const repeats = /^[1-9][0-9]{0,6}$/.test(rawRepeat) ? Number(rawRepeat) : 0;
   const validRepeat = repeats >= 1 && repeats <= 1000000;
@@ -456,9 +517,7 @@ function render() {
     for (const key of Receipt.keys) {
       const cell = by('m-' + side + '-' + key);
       if (cell)
-        cell.textContent = report
-          ? usd(report[side].items.find((it) => it.kind === key)?.usd || '0')
-          : '—';
+        cell.textContent = report ? usd(report[side].items.find((it) => it.kind === key)?.usd || '0') : '—';
     }
   }
   by('ready').hidden = !report;
@@ -546,7 +605,7 @@ function selectSample(n) {
   by('samples').value = String(n);
   by('data').value = demo.examples[n];
   by('distinct').checked = false;
-  by('repeat').value = n === 0 ? '1000' : '1';
+  by('repeat').value = n === 0 || n === 4 ? '1000' : '1';
   calc();
 }
 function externalInput() {
@@ -615,6 +674,26 @@ by('file').addEventListener('change', async (ev) => {
     calc();
   }
 });
+function saveFile(data, type, filename) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = node('a');
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+for (const [id, key, n] of [
+  ['csvAll', 'headerAll', 1000],
+  ['csvFresh', 'headerFresh', 600],
+]) {
+  by(id).addEventListener('click', () => {
+    // Templates always use these constants. Never use labels or values from the input area.
+    const csv = '\uFEFF' + t(key) + '\r\nsample-01,' + n + ',400,100,1100\r\n';
+    saveFile(csv, 'text/csv;charset=utf-8', n === 600 ? 'fresh-input.csv' : 'total-input.csv');
+  });
+}
 by('download').addEventListener('click', () => {
   if (!report) return;
   const entry = {
@@ -623,16 +702,7 @@ by('download').addEventListener('click', () => {
     exampleUsage: sample !== null,
     rateSource: custom ? 'manual' : sample === 3 ? 'published-credit-snapshot-2026-12-26' : 'example',
   };
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(entry, null, 2) + '\n'], { type: 'application/json' }),
-  );
-  const a = node('a');
-  a.href = url;
-  a.download = 'usage-receipt.json';
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  saveFile(JSON.stringify(entry, null, 2) + '\n', 'application/json', 'usage-receipt.json');
 });
 translate();
-selectSample(0);
+selectSample(initial?.[2] ? 4 : 0);

@@ -96,12 +96,7 @@ test('CLI retains the original output shape unless a cache scenario is requested
   const { cacheScenario, ...rest } = JSON.parse(run('--retain=90').stdout);
   assert.deepEqual(rest, baseline);
   assert.equal(cacheScenario.bUsd, '64.75');
-  for (const flags of [
-    ['--retain=25', '--retain=90'],
-    ['--retain'],
-    ['--retain=0.01'],
-    ['--retain=101'],
-  ]) {
+  for (const flags of [['--retain=25', '--retain=90'], ['--retain'], ['--retain=0.01'], ['--retain=101']]) {
     const bad = run(...flags);
     assert.equal(bad.status, 2);
     assert.equal(JSON.parse(bad.stderr).error, 'retain');
@@ -184,11 +179,7 @@ test('read JSON lines, BOM, and blank lines with physical row numbers', () => {
   const line = JSON.stringify(usage);
   assert.equal(audit('\uFEFF' + line + '\r\n').requests, 1);
   eq(() => audit(line + '\n\n x'), 'json', 3);
-  eq(
-    () => audit('\n' + line + '\n\n {"input_tokens":-1,"output_tokens":4}', { distinct: true }),
-    'count',
-    4,
-  );
+  eq(() => audit('\n' + line + '\n\n {"input_tokens":-1,"output_tokens":4}', { distinct: true }), 'count', 4);
   eq(() => audit(line + '\n\n' + JSON.stringify({ usage: [] }), { distinct: true }), 'record', 3);
 });
 const bad = [
@@ -292,10 +283,7 @@ test('exhaustive split conservation for small counts', () => {
         });
         const uniform = Object.fromEntries(keys.map((k) => [k, 1]));
         assert.equal(quote(o, uniform).usd, quote(c, uniform).usd);
-        assert.equal(
-          o.counts.input + o.counts.read + o.counts.write30m + o.counts.write12h,
-          BigInt(input),
-        );
+        assert.equal(o.counts.input + o.counts.read + o.counts.write30m + o.counts.write12h, BigInt(input));
         pairs++;
       }
     }
@@ -317,4 +305,129 @@ test('CLI accepts stdin and emits no input on a failed validation', () => {
   assert.equal(bad.stdout, '');
   assert.doesNotMatch(bad.stderr, /SECRET_NOTE/);
   assert.equal(JSON.parse(bad.stderr).error, 'missing');
+});
+
+test('the CSV example gives the same quote and break-even band as the JSONL example', () => {
+  const a = audit(sample('usage.jsonl'));
+  const b = audit(sample('usage.csv'));
+  assert.equal(b.tableBasis, 'total_input');
+  assert.equal(b.checkedTotals, true);
+  assert.deepEqual(b.counts, a.counts);
+  assert.deepEqual(compare(b, prices.A, prices.B, 1000), compare(a, prices.A, prices.B, 1000));
+  assert.deepEqual(retention(b, prices.A, prices.B, 1000, 90), retention(a, prices.A, prices.B, 1000, 90));
+});
+
+test('spreadsheet tabs, mixed-language headers, CRLF, BOM, physical row numbers and text IDs', () => {
+  const t =
+    '\uFEFF\r\n请求编号\t普通输入\t缓存读取\t输出\tMODEL\r\n007\t12\t9\t1\tX\r\n7\t12\t9\t1\tX\r\n007\t12\t9\t1\tX';
+  const x = audit(t);
+  assert.equal(x.tableBasis, 'fresh_input');
+  assert.equal(x.checkedTotals, false);
+  assert.deepEqual(
+    [x.requests, x.duplicates, x.counts.input, x.counts.read, x.counts.output],
+    [2, 1, 24n, 18n, 2n],
+  );
+  eq(() => audit(t + '\r\n\r\n7\t11\t9\t1\tX'), 'conflict', 7);
+  eq(() => audit(t + '\r\n8\t11\t9\t1\tY'), 'mixed', 6);
+});
+
+test('quotes preserve commas and escaped double quotes, including in request IDs', () => {
+  const row = '"aa,""bb""",12,0,3,"test, ""v2"""';
+  const records = 'id,fresh_input,cache_read,output,model\n' + row + '\n' + row;
+  const x = audit(records);
+  assert.equal(x.model, 'test, "v2"');
+  assert.deepEqual([x.duplicates, x.requests], [1, 1]);
+});
+test('all write buckets are disjoint on both bases in either header language', () => {
+  const a = audit(
+    'id,model,total_input,cache_read,output,write5m,write1h,write30m,write12h,write_other,total_tokens\n1,X,91,10,7,1,2,3,4,5,98',
+  );
+  const b = audit(
+    '请求编号,模型,普通输入,缓存读取,输出,写入5分钟,写入1小时,写入30分钟,写入12小时,其他写入,总用量\n1,X,66,10,7,1,2,3,4,5,98',
+  );
+  assert.deepEqual(a.counts, b.counts);
+  assert.deepEqual(
+    keys.map((k) => a.counts[k]),
+    [66n, 10n, 7n, 1n, 2n, 3n, 4n, 5n],
+  );
+  eq(() => compare(a, prices.A, prices.B), 'unpriced');
+  const rateA = { ...prices.A, writeOther: '1.125' },
+    rateB = { ...prices.B, writeOther: '2' };
+  assert.deepEqual(compare(a, rateA, rateB), compare(b, rateA, rateB));
+});
+test('malformed, incomplete and ambiguous tables stop before billing', () => {
+  const head = 'total_input,cache_read,output';
+  for (const [text, code, row] of [
+    [head, 'tableEmpty', 0],
+    [head + ',fresh_input\n4,2,1,2', 'tableBasis', 1],
+    ['id,cache_read,output\nA,2,1', 'tableBasis', 1],
+    ['id,output,total_input\nA,2,1', 'tableRequired', 1],
+    ['total_input,cache_read\n1,0', 'tableRequired', 1],
+    [head + ',unpriced_fee\n4,2,1,3', 'tableColumns', 1],
+    [head + ',输出\n4,2,1,1', 'tableColumns', 1],
+    ['\t输入总量\t缓存读取\t输出\nA\t10\t0\t1', 'tableColumns', 1],
+    [head + ',\n4,2,1,', 'tableColumns', 1],
+    [head + '\n2,0', 'tableWidth', 2],
+    [head + '\n2,0,0,2', 'tableWidth', 2],
+    [head + '\n2,0,\n', 'count', 2],
+    [head + '\n2,0,"1"extra', 'tableSyntax', 2],
+    [head + '\n2,0,"1\n"', 'tableSyntax', 2],
+    [head + '\n2,0,1"', 'tableSyntax', 2],
+    [head + '\n2,0,' + '2'.repeat(8193), 'tableSyntax', 2],
+    [head + '\n2,3,1', 'overflow', 2],
+    [head + ',write5m\n10,8,1,3', 'overflow', 2],
+    [head + ',total_tokens\n10,8,2,13', 'total', 2],
+    ['fresh_input,cache_read,output,total_tokens\n10,8,2,12', 'total', 2],
+    [head + '\n2,0,2\n2,0,1', 'noid', 2],
+    [head + ',model\n1,0,0, padded', 'record', 2],
+  ])
+    eq(() => audit(text), code, row);
+  for (const n of ['-1', '1e2', '1.0', '9007199254740992', '+1', '00', '0x10', '""', '=2+2', '"1,000"'])
+    eq(() => audit(head + '\n' + n + ',0,1'), 'count', 2);
+  const ok = audit(head + '\n2,0,2\n2,0,1', { distinct: true });
+  assert.equal(ok.missingIds, 2);
+});
+test('personal header names and records stay out of CLI errors', () => {
+  for (const h of ['Authorization', 'api-key', 'api_key', 'cookie', '密码'])
+    eq(() => audit('fresh_input,cache_read,output,' + h + '\n100,12,1,secret-marker'), 'secret');
+  const cmd = spawnSync(process.execPath, ['receipt.cjs', '-', 'examples/rates.json'], {
+    cwd: path.join(__dirname, '..'),
+    encoding: 'utf8',
+    input: 'total_input,cache_read,output,private-column\n1,0,0,private-content',
+  });
+  assert.equal(cmd.status, 2);
+  assert.equal(cmd.stdout, '');
+  assert.doesNotMatch(cmd.stderr, /private-/);
+  assert.deepEqual(JSON.parse(cmd.stderr), { error: 'tableColumns', row: 1, field: '' });
+});
+test('twenty thousand rows keep exact large sums and the next record fails', () => {
+  const t = 'fresh_input,cache_read,output\n' + '9007199254740991,0,1\n'.repeat(20000);
+  assert.equal(audit(t, { distinct: true }).counts.input, 20000n * 9007199254740991n);
+  eq(() => audit(t + '1,0,0', { distinct: true }), 'rows');
+});
+test('7225 input, cache, output and write combinations reproduce the JSON ledger', () => {
+  let n = 0;
+  for (let fresh = 0; fresh <= 16; fresh++)
+    for (let read = 0; read <= 16; read++) {
+      for (let write = 0; write <= 4; write++)
+        for (let output = 0; output <= 4; output++) {
+          const js = load({
+            input_tokens: fresh,
+            cache_read_input_tokens: read,
+            cache_creation_input_tokens: write,
+            output_tokens: output,
+          });
+          for (const total of [true, false]) {
+            const head =
+              (total ? 'total_input' : 'fresh_input') + ',cache_read,write_other,output,total_tokens\n';
+            const before = fresh + read + write;
+            const csv = audit(
+              head + [total ? before : fresh, read, write, output, before + output].join(','),
+            );
+            assert.deepEqual(csv.counts, js.counts);
+          }
+          n++;
+        }
+    }
+  assert.equal(n, 7225);
 });

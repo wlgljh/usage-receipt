@@ -1,0 +1,4 @@
+id,model,total_input,cache_read,output,total_tokens
+test-one,example-text,20000,8000,2000,22000
+test-two,example-text,24000,22000,800,24800
+test-two,example-text,24000,22000,800,24800

@@ -15,7 +15,7 @@ function main(argv) {
   const args = argv.filter((v) => v !== '--distinct' && !v.startsWith('--retain='));
   if (args.length === 1 && args[0] === '--help') {
     console.log(
-      'node receipt.cjs usage.jsonl prices.json [repeat] [--distinct] [--retain=90]\nUse - instead of a usage file for stdin. Only use --distinct if rows without IDs are separate requests.\n--retain=N simulates B retaining N% of observed cache reads (whole number, 0 to 100).',
+      'node receipt.cjs usage.jsonl prices.json [repeat] [--distinct] [--retain=90]\nUse a JSON, JSONL, CSV or TSV file, or - for stdin.\nTabular: total_input or fresh_input with cache_read and output. See FORMAT.md. Only use --distinct if rows without IDs are separate requests.\n--retain=N simulates B retaining N% of observed cache reads (whole number, 0 to 100).',
     );
     return;
   }

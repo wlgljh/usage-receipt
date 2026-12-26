@@ -28,9 +28,13 @@ Suppose B keeps 90% of the original cache reads. It now charges the fresh-input 
 
 In this example B needs at least 28,093,024 of the 30,000,000 cached tokens to match or beat A. The [calculation](FORMAT.md#cache-retention) holds writes and output fixed. Actual cache behavior depends on the workload and provider.
 
+## Start with a spreadsheet
+
+Open the [CSV example](https://wlgljh.github.io/usage-receipt/#en/csv) or [download the table](examples/usage.csv). Choose **Paste a table or get a CSV template** to compare the two formats. If your 1,000 input tokens include 400 cached reads and no writes, use `total_input=1000`. If your export lists the 600 fresh tokens separately, use `fresh_input=600`. Both yield the same bill. Include every billed write and use the optional `total_tokens` column to check the arithmetic. See [headers and limits](FORMAT.md#csv-and-tsv).
+
 ## Use a real workload
 
-1. Open the offline HTML. Use redacted final receipts from **one text model and one billing policy**. Paste JSON, a JSON array or newline-delimited JSON, up to 4 MiB and 20,000 entries.
+1. Open the offline HTML. Use redacted final receipts from **one text model and one billing policy**. Paste JSON, JSONL, CSV or tab-separated cells with headers, up to 4 MiB and 20,000 entries.
 2. Fill in both sets of rates per million tokens. Supply explicit zeros for free items. When you replace a demo with your data the example prices are cleared.
 3. Inspect the repeat count. It multiplies the entire batch including its cache pattern. Export the aggregate JSON to keep every amount at full precision.
 
@@ -42,6 +46,7 @@ Node.js 20 or later. The commands below require no package installation.
 
 ```sh
 node receipt.cjs examples/usage.jsonl examples/rates.json 1000
+node receipt.cjs examples/usage.csv examples/rates.json 1000
 node receipt.cjs examples/usage.jsonl examples/rates.json 1000 --retain=90
 node receipt.cjs examples/mixed-ttl.json examples/ttl-rates.json
 node receipt.cjs examples/writes.json examples/ttl-rates.json
@@ -59,7 +64,7 @@ The CLI also reads from stdin when the first argument is `-`. Add `--distinct` o
 - Each rate permits up to nine decimal places. Integer arithmetic preserves 15 decimal places in the resulting USD estimate. Use decimal strings for rates. Counts must be nonnegative safe integers in JSON.
 - The compact schema and a list of boundaries are in [FORMAT.md](FORMAT.md).
 
-The first three demos use invented rates. The fourth pairs synthetic usage with [two published prices](examples/price-snapshot.json) taken from the [TokenLynk feed](https://tokenlynk.online/api/pricing) on 26 December 2026. The project is affiliated with that service. There, the USD label refers to account credits. Capabilities may vary. Its [supported regions](https://tokenlynk.online/legal/supported-regions) exclude mainland China. Usage Receipt itself runs offline and needs no service account.
+Only the fourth demo uses published rates. It pairs synthetic usage with [two published prices](examples/price-snapshot.json) taken from the [TokenLynk feed](https://tokenlynk.online/api/pricing) on 26 December 2026. The project is affiliated with that service. There, the USD label refers to account credits. Capabilities may vary. Its [supported regions](https://tokenlynk.online/legal/supported-regions) exclude mainland China. Usage Receipt itself runs offline and needs no service account.
 
 ## Build and checks
 
@@ -70,7 +75,7 @@ npm ci --ignore-scripts
 npm run test:ui
 ```
 
-Only the optional DOM checks use development dependencies. The ledger tests include 3,276 small cache splits, exact totals, duplicate handling, input limits and CLI error redaction. The UI suite checks both languages, sample flows, error recovery, CSS parsing and the script hash in the content policy. DOM tests do not measure device layout.
+Only the optional DOM checks use development dependencies. The ledger tests include 3,276 small cache splits and 7,225 workloads compared across JSON and both table conventions. They also cover exact totals, duplicate handling, input limits and CLI error redaction. The UI suite checks both languages, CSV template downloads, sample flows, error recovery, CSS parsing and the script hash in the content policy. DOM tests do not measure device layout.
 
 ## Request an adapter
 

@@ -163,7 +163,10 @@ test('both suggested formats parse to the same fresh, cached and output counts',
   for (const example of snippets) {
     const { counts } = audit(example);
     assert.deepEqual([counts.input, counts.read, counts.output], [600n, 400n, 100n]);
-    assert.equal(Object.values(counts).reduce((a, b) => a + b), 1100n);
+    assert.equal(
+      Object.values(counts).reduce((a, b) => a + b),
+      1100n,
+    );
     change('data', example);
     assert.ok(el('formatHelp').hidden && el('inputError').hidden);
     assert.equal(el('A-read').value, '');
@@ -284,6 +287,118 @@ test('a JSON export includes only aggregate scenario data', async () => {
   });
   assert.doesNotMatch(text, /private-/);
   assert.equal(JSON.parse(text).cacheScenario.retainedReadTokens, '5');
+  win.close();
+});
+test('CSV example shows the per-batch equation and survives translation, repeats and reset', () => {
+  const { el, change, win } = fixture('zh');
+  change('samples', '4', 'change');
+  assert.equal(el('delta').textContent, '−$4.10');
+  assert.equal(el('tableCheck').hidden, false);
+  assert.match(el('basis').textContent, /输入总量含缓存读写.*合计一致/);
+  assert.match(el('equation').textContent, /44,000 − 30,000 − 0 = 14,000/);
+  change('repeat', '3');
+  assert.equal(el('n-input').textContent, '42,000');
+  el('language').click();
+  assert.match(el('equation').textContent, /14,000.*before repeats/);
+  el('clear').click();
+  assert.ok(el('tableCheck').hidden);
+  assert.equal(el('basis').textContent + el('equation').textContent, '');
+  assert.equal(el('download').disabled, true);
+  win.close();
+});
+test('pasted spreadsheet cells never inherit sample rates and invalid totals block a stale export', () => {
+  const { el, change, win } = fixture('en');
+  const table = '请求编号\t普通输入\t缓存读取\t输出\t写入1小时\t总用量\nabc\t12\t30\t11\t7\t60';
+  change('data', table);
+  assert.match(el('equation').textContent, /12 \+ 30 \+ 7 = 49/);
+  assert.ok(el('download').disabled);
+  assert.equal(el('repeat').value, '1');
+  for (const side of ['A', 'B'])
+    for (const k of ['input', 'read', 'write1h', 'output']) {
+      assert.equal(el(side + '-' + k).value, '');
+      change(side + '-' + k, '1.35');
+    }
+  assert.ok(!el('download').disabled);
+  change('data', table.slice(0, -2) + '59');
+  assert.ok(el('download').disabled && el('tableCheck').hidden);
+  assert.match(el('inputError').textContent, /Row 2.*total/);
+  assert.equal(el('chart').textContent, '');
+  change('data', 'fresh_input,output,cache_read,api_key\n1,0,0,Fictional');
+  assert.equal(el('data').value, '');
+  assert.match(el('inputError').textContent, /credential/);
+  win.close();
+});
+test('both language templates round-trip independently of private edits or the active price sheet', async () => {
+  const { el, win, change } = fixture('zh');
+  const { audit } = require('../src/ledger.js');
+  const input = '请求编号,普通输入,缓存读取,输出,模型\nprivate-id,13,88,10,private-name';
+  change('data', input);
+  el('tableHelp').open = true;
+  assert.match(el('basis').textContent, /未附合计列/);
+  let saved, filename;
+  win.URL.createObjectURL = (b) => {
+    saved = b;
+    return 'blob:local';
+  };
+  win.URL.revokeObjectURL = () => {};
+  win.HTMLAnchorElement.prototype.click = function () {
+    filename = this.download;
+  };
+  for (const lang of ['zh', 'en']) {
+    if (lang === 'en') el('language').click();
+    assert.ok(el('tableHelp').open);
+    for (const id of ['csvAll', 'csvFresh']) {
+      el(id).click();
+      assert.match(filename, /^(fresh|total)-input\.csv$/);
+      const ab = await new Promise((resolve, reject) => {
+        const fr = new win.FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.onerror = reject;
+        fr.readAsArrayBuffer(saved);
+      });
+      const bytes = Buffer.from(ab);
+      assert.deepEqual([...bytes.slice(0, 3)], [239, 187, 191]);
+      const text = bytes.toString('utf8');
+      assert.doesNotMatch(text, /private-/);
+      assert.match(text, lang === 'zh' ? /请求编号/ : /total_tokens/);
+      const r = audit(text);
+      assert.deepEqual([r.counts.input, r.counts.read, r.counts.output], [600n, 400n, 100n]);
+      assert.equal(r.tableBasis, id === 'csvAll' ? 'total_input' : 'fresh_input');
+      assert.equal(r.checkedTotals, true);
+      assert.equal(el('data').value, input);
+    }
+    assert.doesNotMatch(el('tableHelp').outerHTML, /private-/);
+    for (const a of el('tableHelp').querySelectorAll('a')) {
+      assert.equal(a.hostname, 'github.com');
+      assert.ok(a.relList.contains('noreferrer') && a.relList.contains('noopener'));
+      assert.doesNotMatch(a.href, /private-/);
+    }
+  }
+  win.close();
+});
+test('ambiguous headers fail visibly and cannot be mistaken for an input count', () => {
+  const { el, change, win } = fixture('zh');
+  change('data', '普通输入,输入总量,缓存读取,输出\n1,2,1,4');
+  assert.match(el('inputError').textContent, /只保留一列/);
+  assert.ok(el('download').disabled);
+  el('language').click();
+  assert.match(el('inputError').textContent, /exactly one input column/);
+  change('data', 'total_input,cache_read,output,private-name\n0,0,1,private-data');
+  assert.doesNotMatch(el('inputError').textContent, /private/);
+  win.close();
+});
+test('table links start in the requested language and accept no input in the URL', () => {
+  for (const lang of ['en', 'zh']) {
+    const { win, d, el } = fixture(lang + '/csv');
+    assert.ok(d.documentElement.lang.startsWith(lang));
+    assert.equal(el('samples').value, '4');
+    assert.equal(el('delta').textContent, '−$4.10');
+    assert.ok(!el('tableCheck').hidden);
+    win.close();
+  }
+  const { el, win } = fixture('en/csv/private-marker');
+  assert.equal(el('samples').value, '0');
+  assert.doesNotMatch(el('data').value, /private-marker/);
   win.close();
 });
 test('no uncaught script exceptions', () => assert.deepEqual(failures, []));

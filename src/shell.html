@@ -76,6 +76,7 @@
               <option value="1" data-t="s1">示例 · Claude 混合写入</option>
               <option value="2" data-t="s2">示例 · OpenAI 缓存写入</option>
               <option value="3" data-t="s3">示例 · 分组价格快照</option>
+              <option value="4" data-t="s4">示例 · CSV 表格</option>
             </select>
             <button id="open" class="quiet">
               <svg
@@ -91,9 +92,9 @@
               </svg>
               <span data-t="file">打开文件</span>
             </button>
-            <input hidden id="file" type="file" accept=".json,.jsonl,.ndjson,application/json" />
+            <input hidden id="file" type="file" accept=".json,.jsonl,.ndjson,.csv,.tsv,application/json,text/csv,text/tab-separated-values" />
           </div>
-          <label for="data" class="format" data-t="data">JSON 或 JSONL · 仅需脱敏后的用量</label>
+          <label for="data" class="format" data-t="data">JSON、JSONL 或表格 · 仅需脱敏后的用量</label>
           <textarea
             id="data"
             rows="7"
@@ -112,6 +113,32 @@
             ></label
           >
           <p id="inputError" class="err" hidden></p>
+          <div class="tableCheck" id="tableCheck" hidden>
+            <strong id="basis"></strong>
+            <span id="equation"></span>
+          </div>
+          <details id="tableHelp">
+            <summary data-t="sheetHelp">从表格粘贴 · 下载 CSV 模板</summary>
+            <p data-t="sheetHow"></p>
+            <div class="tableCard">
+              <strong data-t="inclusive"></strong>
+              <code data-t="headerAll"></code>
+              <code>sample-01,1000,400,100,1100</code>
+              <button type="button" class="under" id="csvAll" data-t="saveAll"></button>
+            </div>
+            <div class="tableCard">
+              <strong data-t="separate"></strong>
+              <code data-t="headerFresh"></code>
+              <code>sample-01,600,400,100,1100</code>
+              <button type="button" class="under" id="csvFresh" data-t="saveFresh"></button>
+            </div>
+            <p data-t="sheetTip"></p>
+            <p data-t="sheetLimits"></p>
+            <a href="https://github.com/wlgljh/usage-receipt/blob/main/FORMAT.md#csv-and-tsv" rel="noreferrer noopener" target="_blank" data-t="sheetSpec"></a>
+            <p data-t="adapterInfo"></p>
+            <a href="https://github.com/wlgljh/usage-receipt/issues/new?template=adapter.yml" target="_blank" rel="noopener noreferrer" data-t="formatRequest"></a>
+            <p data-t="formatPrivacy"></p>
+          </details>
           <details id="formatHelp" hidden>
             <summary data-t="formatTitle">对照输入格式或说明适配需求</summary>
             <p data-t="formatCompare"></p>
@@ -120,6 +147,7 @@
             <strong>Messages</strong>
             <code>{"input_tokens":600,"cache_read_input_tokens":400,"output_tokens":100}</code>
             <p data-t="formatAdvice"></p>
+            <p data-t="adapterInfo"></p>
             <a
               id="formatRequest"
               href="https://github.com/wlgljh/usage-receipt/issues/new?template=adapter.yml"
@@ -276,7 +304,7 @@
       <p class="sr" role="status" id="announce" aria-atomic="true"></p>
     </main>
     <footer class="shell">
-      <span>Usage Receipt · v1.1</span>
+      <span>Usage Receipt · v1.2</span>
       <div class="refs">
         <a href="https://github.com/wlgljh/usage-receipt" rel="noreferrer">GitHub</a
         ><a

@@ -30,9 +30,22 @@ B 在普通输入和输出上多算 4.90 美元，在缓存读取上省了 9 美
 
 这组示例里，B 要保留至少 28,093,024 个缓存 Token 才不比 A 贵。滑块按整个百分点调整，最接近这个门槛且满足条件的一档是 94%。[算法](FORMAT.md#cache-retention)固定 A 的用量，假设 B 的写入和输出不变。实际命中情况还要看工作负载和服务商的规则。
 
+## 从表格开始
+
+打开 [CSV 示例](https://wlgljh.github.io/usage-receipt/#zh/csv)，或下载[与第一组回执相同的表格](examples/usage.csv)。点“从表格粘贴”可以下载两个模板。把示例行换成自己的脱敏数据，保留表头。也可以直接从表格应用复制多行单元格粘贴到页面。
+
+比如一次请求有 400 个缓存读取、50 个 5 分钟写入和 100 个输出。以下两种填法任选其一，输入时不要带千位分隔符。
+
+| 采用的列名 | 这一列填多少 | 算出的普通输入 |
+| --- | ---: | ---: |
+| 输入总量 | 1,000 | 1,000 − 400 − 50 = 550 |
+| 普通输入 | 550 | 550 |
+
+两种写法都要填“缓存读取”“写入5分钟”和“输出”。建议保留“总用量”列，示例中应填 1100。各项必须互不重复，数量用无分隔符的整数。请求编号按文本保存，避免把 007 和 7 合并。支持中英文[表头和写入时长](FORMAT.md#csv-and-tsv)。
+
 ## 换成自己的数据
 
-1. 下载后用浏览器打开 HTML。每批只用一个文本模型和一种计费条件。粘贴脱敏后的最终回执、用量对象、JSON 数组或 JSONL，支持 4 MiB 以内、最多 20,000 条。
+1. 下载后用浏览器打开 HTML。每批只用一个文本模型和一种计费条件。粘贴脱敏后的 JSON、JSONL、CSV 或制表符分隔的表格，支持 4 MiB 以内、最多 20,000 条。
 2. 由示例切换到真实数据时，示例价格会清空。填写每百万 Token 的价格，免费项请填 0。按同一缓存命中情况重复整批用量，默认一次。
 3. 查看差额和逐项明细。导出的 JSON 包含计数、用量、单价、费用和差额，省略请求编号、模型名、原文和路径。分享前自行检查商业敏感信息。
 
@@ -40,7 +53,7 @@ B 在普通输入和输出上多算 4.90 美元，在缓存读取上省了 9 美
 
 [OpenAI 的输入统计](https://developers.openai.com/api/docs/guides/prompt-caching)包含缓存命中和单列的写入。普通输入先扣这两项。[Claude Messages](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)另外报告缓存读取、创建和普通输入。未拆分时长的写入要单独填价。若不能确定有效价格，先按计费条件拆分。遇到重号冲突、用量不平或缺价会停止计算。具体字段和不适用情况见 [FORMAT.md](FORMAT.md)。
 
-前三组示例的价格是虚构的。第四组使用合成用量与项目关联服务[飞梁 API 的公开报价](https://tokenlynk.online/api/pricing)，取自 2026 年 12 月 26 日的两个分组。美元标记代表站内调用额度，分组能力可能不同。飞梁不向中国大陆境内用户提供服务，其他地区请查看[服务地区说明](https://tokenlynk.online/legal/supported-regions)。本工具离线可用，无需任何服务账号。
+第 1、2、3、5 组示例使用虚构价格。第四组使用合成用量与项目关联服务[飞梁 API 的公开报价](https://tokenlynk.online/api/pricing)，取自 2026 年 12 月 26 日的两个分组。美元标记代表站内调用额度，分组能力可能不同。飞梁不向中国大陆境内用户提供服务，其他地区请查看[服务地区说明](https://tokenlynk.online/legal/supported-regions)。本工具离线可用，无需任何服务账号。
 
 ## 自行复验
 
@@ -48,6 +61,7 @@ B 在普通输入和输出上多算 4.90 美元，在缓存读取上省了 9 美
 
 ```sh
 node receipt.cjs examples/usage.jsonl examples/rates.json 1000
+node receipt.cjs examples/usage.csv examples/rates.json 1000
 node receipt.cjs examples/usage.jsonl examples/rates.json 1000 --retain=90
 node receipt.cjs examples/mixed-ttl.json examples/ttl-rates.json
 node receipt.cjs examples/writes.json examples/ttl-rates.json

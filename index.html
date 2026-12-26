@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-RSP/bxWrzTwQUCNEb0JN1vUo2+2ihhIwMUiN28b7S7Q='; connect-src 'none'"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-pyQgy1ixGpk8swNEolAwOYOKolxHbcU0RQLSzdNNxGU='; connect-src 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <meta
@@ -41,8 +41,7 @@
   --danger: #fff2ef;
   --mono: 'SFMono-Regular', 'Cascadia Code', 'Roboto Mono', Consolas, 'Liberation Mono', monospace;
   --font:
-    Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial,
-    sans-serif;
+    Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
 }
 body {
   margin: 0;
@@ -262,6 +261,17 @@ h1 {
   font-weight: 620;
   font-size: 0.87rem;
   gap: 7px;
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+.local span {
+  overflow-wrap: anywhere;
+}
+.local svg {
+  flex-shrink: 0;
+}
+.heading > div:first-child {
+  min-width: 0;
 }
 .layout {
   display: grid;
@@ -367,7 +377,8 @@ textarea[aria-invalid='true'] {
   margin-top: 10px;
   font-weight: 550;
 }
-#formatHelp {
+#formatHelp,
+#tableHelp {
   min-width: 0;
   margin-top: 10px;
   border: 1px solid var(--border);
@@ -376,24 +387,59 @@ textarea[aria-invalid='true'] {
   background: var(--ground);
   font-size: 0.86rem;
 }
-#formatHelp summary {
+#formatHelp summary,
+#tableHelp summary {
   color: var(--blue);
   font-size: inherit;
 }
-#formatHelp p {
+#formatHelp p,
+#tableHelp p {
   margin: 0 0 10px;
   font-size: inherit;
 }
-#formatHelp code {
+#formatHelp code,
+#tableHelp code {
   display: block;
   margin: 4px 0 10px;
   overflow-wrap: anywhere;
   line-height: 1.55;
 }
-#formatHelp a {
+#formatHelp a,
+#tableHelp a {
   display: inline-block;
   margin-bottom: 7px;
   font-weight: 600;
+}
+#tableHelp .tableCard {
+  padding: 12px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  margin-bottom: 12px;
+}
+#tableHelp .tableCard code {
+  font: 0.8rem/1.6 var(--mono);
+  margin: 3px 0 0;
+}
+#tableHelp .under {
+  margin: 5px 0 0;
+  background: var(--soft);
+  font-size: 0.86rem;
+  white-space: normal;
+  text-align: left;
+}
+.tableCheck {
+  margin-top: 10px;
+  padding: 10px 12px;
+  color: #105844;
+  background: #e9f8f2;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+.tableCheck span {
+  display: block;
+  margin-top: 3px;
 }
 .parse {
   margin-top: 12px;
@@ -516,6 +562,7 @@ textarea[aria-invalid='true'] {
 }
 .legend span {
   gap: 6px;
+  white-space: nowrap;
 }
 .legend i,
 .rowName i {
@@ -544,6 +591,7 @@ textarea[aria-invalid='true'] {
   color: var(--ticket);
   border-color: white;
   padding-inline: 16px;
+  white-space: nowrap;
 }
 .inverse:hover:not(:disabled) {
   background: var(--mint);
@@ -649,10 +697,9 @@ textarea[aria-invalid='true'] {
 }
 .line {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 0.85fr) minmax(0, 1fr) minmax(
-      0,
-      0.85fr
-    ) minmax(0, 1fr);
+  grid-template-columns:
+    minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 0.85fr)
+    minmax(0, 1fr);
   align-items: center;
   gap: 14px;
   padding: 10px 0;
@@ -844,6 +891,10 @@ footer {
   }
 }
 @media (max-width: 420px) {
+  footer .refs {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
   .shell {
     padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
   }
@@ -983,6 +1034,7 @@ footer {
               <option value="1" data-t="s1">示例 · Claude 混合写入</option>
               <option value="2" data-t="s2">示例 · OpenAI 缓存写入</option>
               <option value="3" data-t="s3">示例 · 分组价格快照</option>
+              <option value="4" data-t="s4">示例 · CSV 表格</option>
             </select>
             <button id="open" class="quiet">
               <svg
@@ -998,9 +1050,9 @@ footer {
               </svg>
               <span data-t="file">打开文件</span>
             </button>
-            <input hidden id="file" type="file" accept=".json,.jsonl,.ndjson,application/json" />
+            <input hidden id="file" type="file" accept=".json,.jsonl,.ndjson,.csv,.tsv,application/json,text/csv,text/tab-separated-values" />
           </div>
-          <label for="data" class="format" data-t="data">JSON 或 JSONL · 仅需脱敏后的用量</label>
+          <label for="data" class="format" data-t="data">JSON、JSONL 或表格 · 仅需脱敏后的用量</label>
           <textarea
             id="data"
             rows="7"
@@ -1019,6 +1071,32 @@ footer {
             ></label
           >
           <p id="inputError" class="err" hidden></p>
+          <div class="tableCheck" id="tableCheck" hidden>
+            <strong id="basis"></strong>
+            <span id="equation"></span>
+          </div>
+          <details id="tableHelp">
+            <summary data-t="sheetHelp">从表格粘贴 · 下载 CSV 模板</summary>
+            <p data-t="sheetHow"></p>
+            <div class="tableCard">
+              <strong data-t="inclusive"></strong>
+              <code data-t="headerAll"></code>
+              <code>sample-01,1000,400,100,1100</code>
+              <button type="button" class="under" id="csvAll" data-t="saveAll"></button>
+            </div>
+            <div class="tableCard">
+              <strong data-t="separate"></strong>
+              <code data-t="headerFresh"></code>
+              <code>sample-01,600,400,100,1100</code>
+              <button type="button" class="under" id="csvFresh" data-t="saveFresh"></button>
+            </div>
+            <p data-t="sheetTip"></p>
+            <p data-t="sheetLimits"></p>
+            <a href="https://github.com/wlgljh/usage-receipt/blob/main/FORMAT.md#csv-and-tsv" rel="noreferrer noopener" target="_blank" data-t="sheetSpec"></a>
+            <p data-t="adapterInfo"></p>
+            <a href="https://github.com/wlgljh/usage-receipt/issues/new?template=adapter.yml" target="_blank" rel="noopener noreferrer" data-t="formatRequest"></a>
+            <p data-t="formatPrivacy"></p>
+          </details>
           <details id="formatHelp" hidden>
             <summary data-t="formatTitle">对照输入格式或说明适配需求</summary>
             <p data-t="formatCompare"></p>
@@ -1027,6 +1105,7 @@ footer {
             <strong>Messages</strong>
             <code>{"input_tokens":600,"cache_read_input_tokens":400,"output_tokens":100}</code>
             <p data-t="formatAdvice"></p>
+            <p data-t="adapterInfo"></p>
             <a
               id="formatRequest"
               href="https://github.com/wlgljh/usage-receipt/issues/new?template=adapter.yml"
@@ -1183,7 +1262,7 @@ footer {
       <p class="sr" role="status" id="announce" aria-atomic="true"></p>
     </main>
     <footer class="shell">
-      <span>Usage Receipt · v1.1</span>
+      <span>Usage Receipt · v1.2</span>
       <div class="refs">
         <a href="https://github.com/wlgljh/usage-receipt" rel="noreferrer">GitHub</a
         ><a
@@ -1233,6 +1312,11 @@ const Receipt = (() => {
     )
       throw new Validation('secret');
     const input = raw.trim();
+    // Check the untrimmed line: an initial tab is an empty cell, not whitespace.
+    if (!input.startsWith('{') && !input.startsWith('[')) {
+      const header = raw.match(/^[^\r\n]*\S[^\r\n]*$/m)?.[0] || '';
+      if (/[,\t]/.test(header)) return tableRecords(raw, header);
+    }
     let data;
     try {
       data = JSON.parse(input);
@@ -1257,6 +1341,136 @@ const Receipt = (() => {
     return list.map((value, i) => ({ value, row: i + 1 }));
   }
 
+  // Explicit headers distinguish total input from input already net of cache.
+  // No vendor conventions are inferred. Unknown columns might be billable.
+  const columns = new Map(
+    [
+      ['id', '请求编号'],
+      ['model', '模型'],
+      ['total_input', '输入总量'],
+      ['fresh_input', '普通输入'],
+      ['cache_read', '缓存读取'],
+      ['output', '输出'],
+      ['write5m', '写入5分钟'],
+      ['write1h', '写入1小时'],
+      ['write30m', '写入30分钟'],
+      ['write12h', '写入12小时'],
+      ['write_other', '其他写入'],
+      ['total_tokens', '总用量'],
+    ].flatMap(([key, label]) => [
+      [key, key],
+      [label, key],
+    ]),
+  );
+
+  function cells(line, sep, row) {
+    const fail = () => {
+      throw new Validation('tableSyntax', row);
+    };
+    if (line.length > 8192 || /[\u0000-\u0008\u000b-\u001f\u007f]/.test(line)) fail();
+    let i = 0;
+    const values = [];
+    while (true) {
+      let part = '';
+      if (line[i] === '"') {
+        i++;
+        while (true) {
+          const quote = line.indexOf('"', i);
+          if (quote < 0) fail();
+          part += line.slice(i, quote);
+          i = quote + 1;
+          if (line[i] !== '"') break;
+          part += '"';
+          i++;
+        }
+        if (i < line.length && line[i] !== sep) fail();
+      } else {
+        const start = i;
+        while (i < line.length && line[i] !== sep) {
+          if (line[i] === '"' || line[i] === '\t') fail();
+          i++;
+        }
+        part = line.slice(start, i);
+      }
+      values.push(part);
+      if (values.length > 12) fail();
+      if (i === line.length) return values;
+      i++;
+    }
+  }
+
+  function tableRecords(raw, header) {
+    const sep = header.includes('\t') ? '\t' : ',';
+    const rows = [];
+    let names,
+      basis,
+      row = 0;
+    for (const part of raw.matchAll(/([^\r\n]*)(?:\r\n|[\r\n]|$)/g)) {
+      row++;
+      const line = part[1];
+      if (!line.trim() && !line.includes(sep)) continue;
+      const cols = cells(line, sep, row);
+      if (!names) {
+        names = cols.map((s) => s.trim().toLowerCase());
+        if (
+          names.some((k) =>
+            /^(?:api[-_ ]?key|authorization|x-api-key|access_token|cookie|client_secret|password|密钥|密码)$/i.test(
+              k,
+            ),
+          )
+        )
+          throw new Validation('secret');
+        names = names.map((k) => columns.get(k));
+        if (names.includes(undefined) || new Set(names).size !== names.length)
+          throw new Validation('tableColumns', row);
+        if (names.includes('total_input') === names.includes('fresh_input'))
+          throw new Validation('tableBasis', row);
+        for (const key of ['cache_read', 'output'])
+          if (!names.includes(key)) throw new Validation('tableRequired', row, key);
+        basis = names.includes('total_input') ? 'total_input' : 'fresh_input';
+        continue;
+      }
+      if (rows.length >= maxRows) throw new Validation('rows');
+      if (cols.length !== names.length) throw new Validation('tableWidth', row);
+      const fields = new Map(names.map((k, i) => [k, cols[i]]));
+      const word = (k, limit) => {
+        const s = fields.get(k);
+        if (s === undefined || s === '') return '';
+        if (s.trim() !== s || s.length > limit || /[\t\uFEFF]/.test(s))
+          throw new Validation('record', row, k);
+        return s;
+      };
+      const number = (k) => {
+        if (!fields.has(k)) return 0n;
+        const s = fields.get(k).trim();
+        if (!/^(?:0|[1-9][0-9]{0,15})$/.test(s) || !Number.isSafeInteger(Number(s)))
+          throw new Validation('count', row, k);
+        return BigInt(s);
+      };
+      const v = zeroes();
+      v.read = number('cache_read');
+      v.output = number('output');
+      v.writeOther = number('write_other');
+      let cached = v.read + v.writeOther;
+      for (const k of ['write5m', 'write1h', 'write30m', 'write12h']) {
+        v[k] = number(k);
+        cached += v[k];
+      }
+      v.input = number(basis) - (basis === 'total_input' ? cached : 0n);
+      if (v.input < 0n) throw new Validation('overflow', row);
+      if (fields.has('total_tokens') && number('total_tokens') !== v.input + cached + v.output)
+        throw new Validation('total', row, 'total_tokens');
+      rows.push({
+        row,
+        basis,
+        hasTotal: fields.has('total_tokens'),
+        entry: { id: word('id', 512) || null, model: word('model', 256), v },
+      });
+    }
+    if (!rows.length) throw new Validation('tableEmpty');
+    return rows;
+  }
+
   function normalize(value, row) {
     const fail = (code, field) => {
       throw new Validation(code, row, field);
@@ -1279,8 +1493,7 @@ const Receipt = (() => {
     const id = value.id ?? value.request_id ?? null;
     const model = value.model ?? '';
     if (id !== null && (typeof id !== 'string' || !id.trim() || id.length > 512)) fail('record', 'id');
-    if (typeof model !== 'string' || model.length > 256 || (model && !model.trim()))
-      fail('record', 'model');
+    if (typeof model !== 'string' || model.length > 256 || (model && !model.trim())) fail('record', 'model');
 
     function count(obj, k, required = false) {
       if (!own(obj, k)) {
@@ -1318,8 +1531,8 @@ const Receipt = (() => {
     const v = zeroes();
     const chat = own(usage, 'prompt_tokens') || own(usage, 'completion_tokens');
     const responses = own(usage, 'input_tokens') || own(usage, 'output_tokens');
-    const anthropic = ['cache_creation_input_tokens', 'cache_read_input_tokens', 'cache_creation'].some(
-      (k) => own(usage, k),
+    const anthropic = ['cache_creation_input_tokens', 'cache_read_input_tokens', 'cache_creation'].some((k) =>
+      own(usage, k),
     );
     if ((chat && (responses || anthropic)) || (anthropic && own(usage, 'input_tokens_details')))
       fail('ambiguous');
@@ -1337,8 +1550,7 @@ const Receipt = (() => {
     ]);
     const server = sub(usage, 'server_tool_use');
     if (Object.values(server).some((n) => n != null && n !== 0)) fail('unsupported', 'server_tool_use');
-    if (Array.isArray(usage.iterations) && usage.iterations.length > 1)
-      fail('unsupported', 'iterations');
+    if (Array.isArray(usage.iterations) && usage.iterations.length > 1) fail('unsupported', 'iterations');
     if (value.service_tier && !['default', 'standard', 'auto'].includes(value.service_tier))
       fail('unsupported', 'service_tier');
     const input = count(usage, chat ? 'prompt_tokens' : 'input_tokens', true);
@@ -1398,8 +1610,8 @@ const Receipt = (() => {
       missingIds = 0,
       duplicates = 0,
       requests = 0;
-    for (const { value, row } of records) {
-      const item = normalize(value, row);
+    for (const { entry, value, row } of records) {
+      const item = entry ?? normalize(value, row);
       if (model === undefined) model = item.model;
       if (item.model !== model) throw new Validation('mixed', row, 'model');
       if (item.id === null) {
@@ -1417,7 +1629,12 @@ const Receipt = (() => {
       for (const k of keys) counts[k] += item.v[k];
       requests++;
     }
-    return { counts, model, requests, missingIds, duplicates, rows: records.length };
+    const out = { counts, model, requests, missingIds, duplicates, rows: records.length };
+    if (records[0].basis) {
+      out.tableBasis = records[0].basis;
+      out.checkedTotals = records[0].hasTotal;
+    }
+    return out;
   }
 
   // Rates are decimal USD per million tokens, scaled by 10^9.
@@ -1527,7 +1744,7 @@ const Receipt = (() => {
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Receipt;
 ;(() => {
-const demo={"examples":["{\"id\":\"test-one\",\"model\":\"example-text\",\"usage\":{\"input_tokens\":20000,\"input_tokens_details\":{\"cached_tokens\":8000},\"output_tokens\":2000,\"total_tokens\":22000}}\n{\"id\":\"test-two\",\"model\":\"example-text\",\"usage\":{\"input_tokens\":24000,\"input_tokens_details\":{\"cached_tokens\":22000},\"output_tokens\":800,\"total_tokens\":24800}}\n{\"id\":\"test-two\",\"model\":\"example-text\",\"usage\":{\"input_tokens\":24000,\"input_tokens_details\":{\"cached_tokens\":22000},\"output_tokens\":800,\"total_tokens\":24800}}","{\n  \"type\":\"message\",\n  \"model\":\"example-messages\",\n  \"usage\":{\n    \"input_tokens\":1000,\n    \"cache_read_input_tokens\":55000,\n    \"cache_creation_input_tokens\":4000,\n    \"cache_creation\":{\"ephemeral_5m_input_tokens\":3000,\"ephemeral_1h_input_tokens\":1000},\n    \"output_tokens\":900\n  }\n}","{\n  \"type\":\"response.completed\",\n  \"response\":{\n    \"id\":\"sample-three\",\n    \"model\":\"example-responses\",\n    \"usage\":{\n      \"input_tokens\":12000,\n      \"input_tokens_details\":{\n        \"cached_tokens\":4000,\n        \"cache_write_tokens\":7000,\n        \"cache_write_tokens_details\":{\"ttl_30m_tokens\":6000,\"ttl_12h_tokens\":1000}\n      },\n      \"output_tokens\":1200\n    }\n  }\n}","{\n  \"model\":\"deepseek-v4.1-flash\",\n  \"usage\":{\n    \"prompt_tokens\":22000,\n    \"prompt_cache_hit_tokens\":15000,\n    \"prompt_cache_miss_tokens\":7000,\n    \"completion_tokens\":1500,\n    \"total_tokens\":23500\n  }\n}"],"rates":{"A":{"input":"2.00","read":"0.40","output":"8.00","write5m":"2.50","write1h":"4.00","write30m":"2.50","write12h":"5.00"},"B":{"input":"2.25","read":"0.10","output":"8.50","write5m":"2.70","write1h":"4.20","write30m":"2.70","write12h":"5.20"}},"snapshot":{"source":"https://tokenlynk.online/api/pricing","as_of":"2026-12-26T03:56:08Z","price_unit":"per_1m_tokens","model":"deepseek-v4.1-flash","A":{"group":"deepseek稳定","input":"0.2","read":"0.004","output":"0.8"},"B":{"group":"deepseek满血","input":"0.4","read":"0.008","output":"1.6"}}};
+const demo={"examples":["{\"id\":\"test-one\",\"model\":\"example-text\",\"usage\":{\"input_tokens\":20000,\"input_tokens_details\":{\"cached_tokens\":8000},\"output_tokens\":2000,\"total_tokens\":22000}}\n{\"id\":\"test-two\",\"model\":\"example-text\",\"usage\":{\"input_tokens\":24000,\"input_tokens_details\":{\"cached_tokens\":22000},\"output_tokens\":800,\"total_tokens\":24800}}\n{\"id\":\"test-two\",\"model\":\"example-text\",\"usage\":{\"input_tokens\":24000,\"input_tokens_details\":{\"cached_tokens\":22000},\"output_tokens\":800,\"total_tokens\":24800}}","{\n  \"type\":\"message\",\n  \"model\":\"example-messages\",\n  \"usage\":{\n    \"input_tokens\":1000,\n    \"cache_read_input_tokens\":55000,\n    \"cache_creation_input_tokens\":4000,\n    \"cache_creation\":{\"ephemeral_5m_input_tokens\":3000,\"ephemeral_1h_input_tokens\":1000},\n    \"output_tokens\":900\n  }\n}","{\n  \"type\":\"response.completed\",\n  \"response\":{\n    \"id\":\"sample-three\",\n    \"model\":\"example-responses\",\n    \"usage\":{\n      \"input_tokens\":12000,\n      \"input_tokens_details\":{\n        \"cached_tokens\":4000,\n        \"cache_write_tokens\":7000,\n        \"cache_write_tokens_details\":{\"ttl_30m_tokens\":6000,\"ttl_12h_tokens\":1000}\n      },\n      \"output_tokens\":1200\n    }\n  }\n}","{\n  \"model\":\"deepseek-v4.1-flash\",\n  \"usage\":{\n    \"prompt_tokens\":22000,\n    \"prompt_cache_hit_tokens\":15000,\n    \"prompt_cache_miss_tokens\":7000,\n    \"completion_tokens\":1500,\n    \"total_tokens\":23500\n  }\n}","id,model,total_input,cache_read,output,total_tokens\ntest-one,example-text,20000,8000,2000,22000\ntest-two,example-text,24000,22000,800,24800\ntest-two,example-text,24000,22000,800,24800"],"rates":{"A":{"input":"2.00","read":"0.40","output":"8.00","write5m":"2.50","write1h":"4.00","write30m":"2.50","write12h":"5.00"},"B":{"input":"2.25","read":"0.10","output":"8.50","write5m":"2.70","write1h":"4.20","write30m":"2.70","write12h":"5.20"}},"snapshot":{"source":"https://tokenlynk.online/api/pricing","as_of":"2026-12-26T03:56:08Z","price_unit":"per_1m_tokens","model":"deepseek-v4.1-flash","A":{"group":"deepseek稳定","input":"0.2","read":"0.004","output":"0.8"},"B":{"group":"deepseek满血","input":"0.4","read":"0.008","output":"1.6"}}};
 'use strict';
 const by = (id) => document.getElementById(id);
 const labels = {
@@ -1547,7 +1764,32 @@ const labels = {
   s1: ['示例 · Claude 混合写入', 'Example · Claude cache writes'],
   s2: ['示例 · OpenAI 缓存写入', 'Example · OpenAI cache writes'],
   s3: ['示例 · 分组价格快照', 'Example · Two published rates'],
-  data: ['JSON 或 JSONL · 仅需脱敏后的用量', 'JSON or JSONL · Redacted usage only'],
+  s4: ['示例 · CSV 表格', 'Example · CSV table'],
+  data: ['JSON、JSONL 或表格 · 仅需脱敏后的用量', 'JSON, JSONL or table · Redacted usage only'],
+  sheetHelp: ['从表格粘贴 · 下载 CSV 模板', 'Paste a table or get a CSV template'],
+  sheetHow: [
+    '复制表头和数据行一起粘贴，或打开 UTF-8 CSV、TSV 文件。先看输入数字是否已包含缓存读写，再选对应模板。',
+    'Paste cells with their headers or open a UTF-8 CSV or TSV. Pick the template that matches how the input tokens are counted.',
+  ],
+  inclusive: ['输入总量含缓存读写', 'Input includes cache reads and writes'],
+  separate: ['普通输入不含缓存读写', 'Fresh input excludes all cache tokens'],
+  headerAll: ['请求编号,输入总量,缓存读取,输出,总用量', 'id,total_input,cache_read,output,total_tokens'],
+  headerFresh: ['请求编号,普通输入,缓存读取,输出,总用量', 'id,fresh_input,cache_read,output,total_tokens'],
+  saveAll: ['下载输入总量模板 ↓', 'Get total-input CSV ↓'],
+  saveFresh: ['下载普通输入模板 ↓', 'Get fresh-input CSV ↓'],
+  sheetTip: [
+    '两行示例都是 600 普通输入、400 缓存读取、100 输出。请替换示例行。编号按文本保存，保留前导零。总用量列可省略，保留它能交叉核对。',
+    'Both examples mean 600 fresh, 400 cached and 100 output. Replace the sample row. Preserve IDs as text, including leading zeros. Keep the optional total to cross-check the counts.',
+  ],
+  sheetLimits: [
+    '每行一次已完成的文本请求，整批限一个模型。没有读取时填 0。如有缓存写入，务必按下方字段说明增加对应列。未知列会报错。',
+    'Use one completed text request per row and a single model. Enter 0 for no reads. Include every billed write using the extra columns below. Unrecognized columns stop the calculation.',
+  ],
+  sheetSpec: ['全部表头和写入时长 ↗', 'Columns and write durations ↗'],
+  adapterInfo: [
+    '报告问题、建议格式免费。单一格式的小型解析器定制参考价 39 元起，含回归用例，采用 AI 辅助开发。提交需求不产生订单。',
+    'Bug reports and format suggestions are free. Small custom parsers for one format start at CNY 39 with tests and AI assistance. A request is not an order.',
+  ],
   formatTitle: ['对照输入格式或说明适配需求', 'Compare formats or request an adapter'],
   formatCompare: [
     '下面两个虚构例子任选一个单独试算。每条都是 600 个普通输入、400 个缓存读取和 100 个输出 Token。',
@@ -1602,8 +1844,8 @@ const labels = {
   ],
   q2: ['哪些记录可以一起计算？', 'Which records can I combine?'],
   a2: [
-    '可粘贴一条最终用量、JSON 数组或每行一个 JSON 对象。每份文件只放一个模型，所有记录必须使用相同的计费规则。相同 ID 和用量仅计一次。重复 ID 用量冲突、总数不符或缺失单价时停止估算。不要导入流式增量、音视频、工具或优惠套餐账单。',
-    'Use final usage objects, a JSON array or one JSON object per line. Keep one model and one billing policy in a batch. Matching IDs with equal usage count once. Conflicting IDs, inconsistent totals or missing rates block the estimate. Leave out partial streams, media, tools and special plans.',
+    '可粘贴一条最终用量、JSON 数组、每行一个 JSON 对象或带表头的 CSV、TSV。每份文件只放一个模型，所有记录必须使用相同的计费规则。相同 ID 和用量仅计一次。重复 ID 用量冲突、总数不符或缺失单价时停止估算。不要导入流式增量、音视频、工具或优惠套餐账单。',
+    'Use final usage objects, a JSON array, one JSON object per line or a CSV or TSV with headers. Keep one model and one billing policy in a batch. Matching IDs with equal usage count once. Conflicting IDs, inconsistent totals or missing rates block the estimate. Leave out partial streams, media, tools and special plans.',
   ],
   q3: ['导出会包含哪些数据？', 'What does the export contain?'],
   a3: [
@@ -1612,8 +1854,8 @@ const labels = {
   ],
   q4: ['示例单价从哪里来？', 'Where do the sample rates come from?'],
   a4: [
-    '前三组是虚构报价。第四组由维护者从关联服务飞梁 API 的公开价目中选取，记录时间为 2026 年 12 月 26 日。美元标记表示站内额度，使用合成用量展示算法。分组能力可能不同，价格会变化。飞梁不向中国大陆境内用户提供服务，其他地区以其服务地区说明为准。以下链接会在新标签页打开。',
-    'The first three examples use fictional prices. The fourth uses synthetic usage and a 26 Dec 2026 snapshot from TokenLynk, a service affiliated with this project. USD there denotes account credits. Rates change and groups may differ in capability. TokenLynk does not serve users in mainland China. Check regional restrictions. These links open a new tab.',
+    '除第四组以外，示例价格均为虚构。第四组由维护者从关联服务飞梁 API 的公开价目中选取，记录时间为 2026 年 12 月 26 日。美元标记表示站内额度，使用合成用量展示算法。分组能力可能不同，价格会变化。飞梁不向中国大陆境内用户提供服务，其他地区以其服务地区说明为准。以下链接会在新标签页打开。',
+    'All but the fourth example use fictional rates. The fourth uses synthetic usage and a 26 Dec 2026 snapshot from TokenLynk, a service affiliated with this project. USD there denotes account credits. Rates change and groups may differ in capability. TokenLynk does not serve users in mainland China. Check regional restrictions. These links open a new tab.',
   ],
   feed: ['公开报价 JSON', 'Public rates JSON'],
   region: ['服务地区说明', 'Supported regions'],
@@ -1637,10 +1879,25 @@ const labels = {
     '请检查 JSON 语法，JSONL 每行放一个完整对象。',
     'Check JSON syntax. Use one complete object per JSONL line.',
   ],
-  error_record: [
-    '格式无法识别。请使用最终回执或 usage 对象。',
-    'Use a final response or a usage object.',
+  error_tableSyntax: [
+    '请检查引号、分隔符和行长。每条记录限一行。',
+    'Check delimiters, quotes and line length. Use one physical line per row.',
   ],
+  error_tableColumns: [
+    '存在未知、空白或重复的表头。请对照下方模板确认全部计费项。',
+    'Unknown, blank or repeated header. Check every billed item against the templates below.',
+  ],
+  error_tableWidth: ['该行的列数与表头不一致。', 'Column count does not match the header.'],
+  error_tableBasis: [
+    '输入总量和普通输入只保留一列，按实际计数方式选择。',
+    'Choose exactly one input column, total_input or fresh_input.',
+  ],
+  error_tableRequired: [
+    '缺少必要列。没有缓存读取时仍须填写 0。',
+    'Required column missing. Enter 0 if there are no cache reads.',
+  ],
+  error_tableEmpty: ['表头下至少需要一条用量记录。', 'Add at least one record below the header.'],
+  error_record: ['格式无法识别。请使用最终回执或 usage 对象。', 'Use a final response or a usage object.'],
   error_partial: [
     '不支持增量或未完成的回执。',
     'Streaming chunks and incomplete responses are not supported.',
@@ -1676,9 +1933,8 @@ const labels = {
   error_file: ['文件读取失败。请使用 UTF-8 文本。', 'File read failed. Use UTF-8 text.'],
   error_default: ['无法完成计算，请检查输入。', 'Unable to calculate. Check the input.'],
 };
-let en =
-  location.hash === '#en' ||
-  (location.hash !== '#zh' && !navigator.language?.toLowerCase().startsWith('zh'));
+const initial = /^#(zh|en)(\/csv)?$/.exec(location.hash);
+let en = initial ? initial[1] === 'en' : !navigator.language?.toLowerCase().startsWith('zh');
 let current = null,
   report = null,
   scenario = null,
@@ -1856,11 +2112,7 @@ function retentionMessage(s) {
     const n = group(bounds.maxTokens),
       step = bounds.maxPercentStep + '%';
     return say(
-      'B 的读取价高于普通输入价。最多保留 ' +
-        n +
-        ' 个缓存 Token 时，B 不比 A 贵。滑块上限为 ' +
-        step +
-        '。',
+      'B 的读取价高于普通输入价。最多保留 ' + n + ' 个缓存 Token 时，B 不比 A 贵。滑块上限为 ' + step + '。',
       'Reads cost more than fresh input on B. B matches or beats A up to ' +
         n +
         ' cached tokens. The last qualifying step is ' +
@@ -1918,9 +2170,35 @@ function simulate() {
   );
 }
 
+function tableCheck() {
+  const visible = Boolean(current?.tableBasis);
+  by('tableCheck').hidden = !visible;
+  by('basis').textContent = '';
+  by('equation').textContent = '';
+  if (!visible) return;
+  const totalFirst = current.tableBasis === 'total_input';
+  const v = current.counts;
+  const writes = v.write5m + v.write1h + v.write30m + v.write12h + v.writeOther;
+  const fresh = group(v.input),
+    reads = group(v.read),
+    write = group(writes);
+  const total = group(v.input + v.read + writes);
+  by('basis').textContent =
+    t(totalFirst ? 'inclusive' : 'separate') +
+    ' · ' +
+    (current.checkedTotals
+      ? say('各行合计一致', 'Row totals match')
+      : say('未附合计列', 'No totals supplied'));
+  const eq = totalFirst
+    ? say('普通输入 = ', 'Fresh input = ') + total + ' − ' + reads + ' − ' + write + ' = ' + fresh
+    : say('输入总量 = ', 'Total input = ') + fresh + ' + ' + reads + ' + ' + write + ' = ' + total;
+  by('equation').textContent = eq + say('（去重后，未重复）', ' (deduplicated, before repeats)');
+}
+
 function render() {
   report = null;
   explainRates();
+  tableCheck();
   const rawRepeat = by('repeat').value.trim();
   const repeats = /^[1-9][0-9]{0,6}$/.test(rawRepeat) ? Number(rawRepeat) : 0;
   const validRepeat = repeats >= 1 && repeats <= 1000000;
@@ -1986,9 +2264,7 @@ function render() {
     for (const key of Receipt.keys) {
       const cell = by('m-' + side + '-' + key);
       if (cell)
-        cell.textContent = report
-          ? usd(report[side].items.find((it) => it.kind === key)?.usd || '0')
-          : '—';
+        cell.textContent = report ? usd(report[side].items.find((it) => it.kind === key)?.usd || '0') : '—';
     }
   }
   by('ready').hidden = !report;
@@ -2076,7 +2352,7 @@ function selectSample(n) {
   by('samples').value = String(n);
   by('data').value = demo.examples[n];
   by('distinct').checked = false;
-  by('repeat').value = n === 0 ? '1000' : '1';
+  by('repeat').value = n === 0 || n === 4 ? '1000' : '1';
   calc();
 }
 function externalInput() {
@@ -2145,6 +2421,26 @@ by('file').addEventListener('change', async (ev) => {
     calc();
   }
 });
+function saveFile(data, type, filename) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = node('a');
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+for (const [id, key, n] of [
+  ['csvAll', 'headerAll', 1000],
+  ['csvFresh', 'headerFresh', 600],
+]) {
+  by(id).addEventListener('click', () => {
+    // Templates always use these constants. Never use labels or values from the input area.
+    const csv = '\uFEFF' + t(key) + '\r\nsample-01,' + n + ',400,100,1100\r\n';
+    saveFile(csv, 'text/csv;charset=utf-8', n === 600 ? 'fresh-input.csv' : 'total-input.csv');
+  });
+}
 by('download').addEventListener('click', () => {
   if (!report) return;
   const entry = {
@@ -2153,19 +2449,10 @@ by('download').addEventListener('click', () => {
     exampleUsage: sample !== null,
     rateSource: custom ? 'manual' : sample === 3 ? 'published-credit-snapshot-2026-12-26' : 'example',
   };
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(entry, null, 2) + '\n'], { type: 'application/json' }),
-  );
-  const a = node('a');
-  a.href = url;
-  a.download = 'usage-receipt.json';
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  saveFile(JSON.stringify(entry, null, 2) + '\n', 'application/json', 'usage-receipt.json');
 });
 translate();
-selectSample(0);
+selectSample(initial?.[2] ? 4 : 0);
 })();
     </script>
   </body>

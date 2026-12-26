@@ -36,6 +36,11 @@ const Receipt = (() => {
     )
       throw new Validation('secret');
     const input = raw.trim();
+    // Check the untrimmed line: an initial tab is an empty cell, not whitespace.
+    if (!input.startsWith('{') && !input.startsWith('[')) {
+      const header = raw.match(/^[^\r\n]*\S[^\r\n]*$/m)?.[0] || '';
+      if (/[,\t]/.test(header)) return tableRecords(raw, header);
+    }
     let data;
     try {
       data = JSON.parse(input);
@@ -60,6 +65,136 @@ const Receipt = (() => {
     return list.map((value, i) => ({ value, row: i + 1 }));
   }
 
+  // Explicit headers distinguish total input from input already net of cache.
+  // No vendor conventions are inferred. Unknown columns might be billable.
+  const columns = new Map(
+    [
+      ['id', '请求编号'],
+      ['model', '模型'],
+      ['total_input', '输入总量'],
+      ['fresh_input', '普通输入'],
+      ['cache_read', '缓存读取'],
+      ['output', '输出'],
+      ['write5m', '写入5分钟'],
+      ['write1h', '写入1小时'],
+      ['write30m', '写入30分钟'],
+      ['write12h', '写入12小时'],
+      ['write_other', '其他写入'],
+      ['total_tokens', '总用量'],
+    ].flatMap(([key, label]) => [
+      [key, key],
+      [label, key],
+    ]),
+  );
+
+  function cells(line, sep, row) {
+    const fail = () => {
+      throw new Validation('tableSyntax', row);
+    };
+    if (line.length > 8192 || /[\u0000-\u0008\u000b-\u001f\u007f]/.test(line)) fail();
+    let i = 0;
+    const values = [];
+    while (true) {
+      let part = '';
+      if (line[i] === '"') {
+        i++;
+        while (true) {
+          const quote = line.indexOf('"', i);
+          if (quote < 0) fail();
+          part += line.slice(i, quote);
+          i = quote + 1;
+          if (line[i] !== '"') break;
+          part += '"';
+          i++;
+        }
+        if (i < line.length && line[i] !== sep) fail();
+      } else {
+        const start = i;
+        while (i < line.length && line[i] !== sep) {
+          if (line[i] === '"' || line[i] === '\t') fail();
+          i++;
+        }
+        part = line.slice(start, i);
+      }
+      values.push(part);
+      if (values.length > 12) fail();
+      if (i === line.length) return values;
+      i++;
+    }
+  }
+
+  function tableRecords(raw, header) {
+    const sep = header.includes('\t') ? '\t' : ',';
+    const rows = [];
+    let names,
+      basis,
+      row = 0;
+    for (const part of raw.matchAll(/([^\r\n]*)(?:\r\n|[\r\n]|$)/g)) {
+      row++;
+      const line = part[1];
+      if (!line.trim() && !line.includes(sep)) continue;
+      const cols = cells(line, sep, row);
+      if (!names) {
+        names = cols.map((s) => s.trim().toLowerCase());
+        if (
+          names.some((k) =>
+            /^(?:api[-_ ]?key|authorization|x-api-key|access_token|cookie|client_secret|password|密钥|密码)$/i.test(
+              k,
+            ),
+          )
+        )
+          throw new Validation('secret');
+        names = names.map((k) => columns.get(k));
+        if (names.includes(undefined) || new Set(names).size !== names.length)
+          throw new Validation('tableColumns', row);
+        if (names.includes('total_input') === names.includes('fresh_input'))
+          throw new Validation('tableBasis', row);
+        for (const key of ['cache_read', 'output'])
+          if (!names.includes(key)) throw new Validation('tableRequired', row, key);
+        basis = names.includes('total_input') ? 'total_input' : 'fresh_input';
+        continue;
+      }
+      if (rows.length >= maxRows) throw new Validation('rows');
+      if (cols.length !== names.length) throw new Validation('tableWidth', row);
+      const fields = new Map(names.map((k, i) => [k, cols[i]]));
+      const word = (k, limit) => {
+        const s = fields.get(k);
+        if (s === undefined || s === '') return '';
+        if (s.trim() !== s || s.length > limit || /[\t\uFEFF]/.test(s))
+          throw new Validation('record', row, k);
+        return s;
+      };
+      const number = (k) => {
+        if (!fields.has(k)) return 0n;
+        const s = fields.get(k).trim();
+        if (!/^(?:0|[1-9][0-9]{0,15})$/.test(s) || !Number.isSafeInteger(Number(s)))
+          throw new Validation('count', row, k);
+        return BigInt(s);
+      };
+      const v = zeroes();
+      v.read = number('cache_read');
+      v.output = number('output');
+      v.writeOther = number('write_other');
+      let cached = v.read + v.writeOther;
+      for (const k of ['write5m', 'write1h', 'write30m', 'write12h']) {
+        v[k] = number(k);
+        cached += v[k];
+      }
+      v.input = number(basis) - (basis === 'total_input' ? cached : 0n);
+      if (v.input < 0n) throw new Validation('overflow', row);
+      if (fields.has('total_tokens') && number('total_tokens') !== v.input + cached + v.output)
+        throw new Validation('total', row, 'total_tokens');
+      rows.push({
+        row,
+        basis,
+        hasTotal: fields.has('total_tokens'),
+        entry: { id: word('id', 512) || null, model: word('model', 256), v },
+      });
+    }
+    if (!rows.length) throw new Validation('tableEmpty');
+    return rows;
+  }
+
   function normalize(value, row) {
     const fail = (code, field) => {
       throw new Validation(code, row, field);
@@ -82,8 +217,7 @@ const Receipt = (() => {
     const id = value.id ?? value.request_id ?? null;
     const model = value.model ?? '';
     if (id !== null && (typeof id !== 'string' || !id.trim() || id.length > 512)) fail('record', 'id');
-    if (typeof model !== 'string' || model.length > 256 || (model && !model.trim()))
-      fail('record', 'model');
+    if (typeof model !== 'string' || model.length > 256 || (model && !model.trim())) fail('record', 'model');
 
     function count(obj, k, required = false) {
       if (!own(obj, k)) {
@@ -121,8 +255,8 @@ const Receipt = (() => {
     const v = zeroes();
     const chat = own(usage, 'prompt_tokens') || own(usage, 'completion_tokens');
     const responses = own(usage, 'input_tokens') || own(usage, 'output_tokens');
-    const anthropic = ['cache_creation_input_tokens', 'cache_read_input_tokens', 'cache_creation'].some(
-      (k) => own(usage, k),
+    const anthropic = ['cache_creation_input_tokens', 'cache_read_input_tokens', 'cache_creation'].some((k) =>
+      own(usage, k),
     );
     if ((chat && (responses || anthropic)) || (anthropic && own(usage, 'input_tokens_details')))
       fail('ambiguous');
@@ -140,8 +274,7 @@ const Receipt = (() => {
     ]);
     const server = sub(usage, 'server_tool_use');
     if (Object.values(server).some((n) => n != null && n !== 0)) fail('unsupported', 'server_tool_use');
-    if (Array.isArray(usage.iterations) && usage.iterations.length > 1)
-      fail('unsupported', 'iterations');
+    if (Array.isArray(usage.iterations) && usage.iterations.length > 1) fail('unsupported', 'iterations');
     if (value.service_tier && !['default', 'standard', 'auto'].includes(value.service_tier))
       fail('unsupported', 'service_tier');
     const input = count(usage, chat ? 'prompt_tokens' : 'input_tokens', true);
@@ -201,8 +334,8 @@ const Receipt = (() => {
       missingIds = 0,
       duplicates = 0,
       requests = 0;
-    for (const { value, row } of records) {
-      const item = normalize(value, row);
+    for (const { entry, value, row } of records) {
+      const item = entry ?? normalize(value, row);
       if (model === undefined) model = item.model;
       if (item.model !== model) throw new Validation('mixed', row, 'model');
       if (item.id === null) {
@@ -220,7 +353,12 @@ const Receipt = (() => {
       for (const k of keys) counts[k] += item.v[k];
       requests++;
     }
-    return { counts, model, requests, missingIds, duplicates, rows: records.length };
+    const out = { counts, model, requests, missingIds, duplicates, rows: records.length };
+    if (records[0].basis) {
+      out.tableBasis = records[0].basis;
+      out.checkedTotals = records[0].hasTotal;
+    }
+    return out;
   }
 
   // Rates are decimal USD per million tokens, scaled by 10^9.
