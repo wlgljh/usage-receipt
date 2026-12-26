@@ -161,4 +161,87 @@ test('editing one sample rate cannot carry other fictional rates into the user b
   change('data', input('beta'));
   assert.ok(el('download').disabled);
 });
+test('cache controls show a change of winner, boundary, flip, language and reset', () => {
+  const { el, d, change } = fixture('zh');
+  assert.equal(el('cacheScenario').hidden, false);
+  assert.equal(el('cacheDifference').textContent, 'B 多花 $2.35');
+  assert.match(el('cacheThreshold').textContent, /28,093,024.*94%/);
+  el('cacheLink').click();
+  assert.equal(d.activeElement, el('keep'));
+  change('keep', '94');
+  assert.equal(el('cacheDifference').textContent, 'B 少花 $0.23');
+  change('keep', '93');
+  assert.equal(el('cacheDifference').textContent, 'B 多花 $0.415');
+  assert.equal(el('sumB').textContent, 'B  $58.30');
+  el('language').click();
+  assert.match(el('cacheThreshold').textContent, /at least 28,093,024/);
+  assert.equal(el('keepValue').textContent, '93%');
+  el('fullCache').click();
+  assert.match(el('cacheDifference').textContent, /less by \$4\.10/);
+  el('flip').click();
+  assert.match(el('cacheThreshold').textContent, /costs more at every/);
+  el('clear').click();
+  assert.equal(el('cacheScenario').hidden, true);
+  assert.equal(el('cacheAmounts').textContent, '');
+  assert.equal(el('cacheDifference').textContent, '');
+  assert.equal(el('chart').textContent, '');
+});
+
+test('a missing simulation-only rate keeps the baseline available', () => {
+  const { el, d, change } = fixture('en');
+  change(
+    'data',
+    JSON.stringify({ input_tokens: 3, output_tokens: 0, input_tokens_details: { cached_tokens: 3 } }),
+  );
+  change('A-read', '1');
+  change('B-read', '2');
+  assert.equal(el('download').disabled, false);
+  assert.equal(el('simulation').hidden, true);
+  assert.equal(el('scenarioWarning').hidden, false);
+  el('cacheLink').click();
+  assert.equal(d.activeElement, el('B-input'));
+  change('B-input', '0');
+  assert.equal(el('simulation').hidden, false);
+  assert.equal(el('keep').value, '100');
+  assert.match(el('cacheThreshold').textContent, /last qualifying step is 66%/);
+  change('keep', '66');
+  assert.match(el('cacheTransfer').textContent, /cached · 1.*fresh input · 2/);
+  change('B-read', '0');
+  assert.match(el('cacheThreshold').textContent, /matches or beats A at every/);
+  change('B-read', 'invalid');
+  assert.equal(el('cacheScenario').hidden, true);
+  assert.equal(el('cacheTransfer').textContent, '');
+});
+
+test('a JSON export includes only aggregate scenario data', async () => {
+  const { el, win, change } = fixture('en');
+  let saved;
+  win.URL.createObjectURL = (b) => {
+    saved = b;
+    return 'blob:local';
+  };
+  win.URL.revokeObjectURL = () => {};
+  win.HTMLAnchorElement.prototype.click = () => {};
+  change(
+    'data',
+    JSON.stringify({
+      model: 'private-model',
+      id: 'private-id',
+      unrelated: 'private-content',
+      usage: { input_tokens: 20, output_tokens: 0, input_tokens_details: { cached_tokens: 10 } },
+    }),
+  );
+  for (const k of ['A-input', 'A-read', 'B-input', 'B-read']) change(k, '2');
+  change('keep', '50');
+  el('download').click();
+  const text = await new Promise((resolve, reject) => {
+    const fr = new win.FileReader();
+    fr.onload = () => resolve(fr.result);
+    fr.onerror = () => reject(fr.error);
+    fr.readAsText(saved);
+  });
+  assert.doesNotMatch(text, /private-/);
+  assert.equal(JSON.parse(text).cacheScenario.retainedReadTokens, '5');
+  win.close();
+});
 test('no uncaught script exceptions', () => assert.deepEqual(failures, []));

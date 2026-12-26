@@ -27,6 +27,14 @@ const labels = {
   times: ['次', 'times'],
   result: ['费用对比', 'Cost comparison'],
   download: ['导出汇总', 'Export JSON'],
+  cacheLink: ['试算缓存命中变化的影响', 'What if B gets fewer cache hits?'],
+  scenario: ['缓存变化试算', 'Cache sensitivity'],
+  fullCache: ['恢复全部命中', 'Restore all hits'],
+  scenarioNote: [
+    '保持 A 不变。B 丢失的缓存读取改按普通输入计费，写入和输出不变。保留量向下取整到整个 Token。试算单独列出，原始对比保持不变。',
+    'Keep A fixed. On B, lost reads become fresh input. Writes and output stay fixed. Retained tokens round down to whole tokens. The comparison above stays unchanged.',
+  ],
+  keep: ['B 保留原缓存读取量的比例', 'Share of existing cache reads kept on B'],
   rates: ['单价与明细', 'Rates and totals'],
   flip: ['互换 A 与 B', 'Swap A and B'],
   units: [
@@ -55,8 +63,8 @@ const labels = {
   ],
   q3: ['导出会包含哪些数据？', 'What does the export contain?'],
   a3: [
-    '汇总文件含记录数、请求数、去重数、重复倍数、各项用量、单价、费用和差额。不会写入请求编号、原始文本、模型名或文件路径。单价和汇总也可能敏感，分享前请检查。页面不保存输入，离开前可点清空。',
-    'The report contains counts, repeats, charge categories, rates, costs and the difference. It omits request IDs, source text, model names and file paths. Totals and rates can still be sensitive. Review before sharing. The app does not store inputs. Clear them before leaving.',
+    '汇总含记录数、请求数、去重数、重复倍数、用量、单价、费用和差额。缓存试算可用时另附当前模拟值和持平条件。不会写入请求编号、原始文本、模型名或文件路径。单价和汇总也可能敏感，分享前请检查。页面不保存输入，离开前可点清空。',
+    'The report contains counts, repeats, charge categories, rates, costs and the difference. When available, it includes the cache scenario and break-even range. It omits request IDs, source text, model names and file paths. Totals and rates can still be sensitive. Review before sharing. The app does not store inputs. Clear them before leaving.',
   ],
   q4: ['示例单价从哪里来？', 'Where do the sample rates come from?'],
   a4: [
@@ -129,6 +137,7 @@ let en =
   (location.hash !== '#zh' && !navigator.language?.toLowerCase().startsWith('zh'));
 let current = null,
   report = null,
+  scenario = null,
   pageError = null,
   fileIssue = '',
   sample = null,
@@ -284,6 +293,87 @@ function drawFields() {
     by('items').append(row);
   }
 }
+function retentionMessage(s) {
+  const bounds = s.bNoMoreThanA;
+  if (!bounds) return say('无论保留多少，B 都更贵。', 'B costs more at every retention level.');
+  if (bounds.minTokens !== '0') {
+    const n = group(bounds.minTokens),
+      step = bounds.minPercentStep + '%';
+    return say(
+      'B 至少保留 ' + n + ' 个缓存 Token 才不比 A 贵。滑块从 ' + step + ' 起满足条件。',
+      'B needs at least ' +
+        n +
+        ' cached tokens to match or beat A. The first qualifying step is ' +
+        step +
+        '.',
+    );
+  }
+  if (bounds.maxTokens !== s.originalReadTokens) {
+    const n = group(bounds.maxTokens),
+      step = bounds.maxPercentStep + '%';
+    return say(
+      'B 的读取价高于普通输入价。最多保留 ' +
+        n +
+        ' 个缓存 Token 时，B 不比 A 贵。滑块上限为 ' +
+        step +
+        '。',
+      'Reads cost more than fresh input on B. B matches or beats A up to ' +
+        n +
+        ' cached tokens. The last qualifying step is ' +
+        step +
+        '.',
+    );
+  }
+  return say('无论保留多少，B 都不比 A 贵。', 'B matches or beats A at every retention level.');
+}
+
+function simulate() {
+  scenario = null;
+  const visible = !!report && current.counts.read > 0n;
+  by('cacheLink').hidden = by('cacheScenario').hidden = !visible;
+  show(by('scenarioWarning'));
+  if (visible) {
+    try {
+      scenario = Receipt.retention(current, rates.A, rates.B, report.A.repeat, Number(by('keep').value));
+    } catch (error) {
+      // A fully cached batch can be quoted without a fresh input price.
+      if (!(error instanceof Receipt.Validation) || error.field !== 'input') throw error;
+      show(
+        by('scenarioWarning'),
+        say(
+          '本批没有普通输入。请在上方填写 B 的有效普通输入单价，再试算缓存减少的费用。',
+          'Enter a valid fresh input rate for B above to price lost reads in this batch.',
+        ),
+      );
+    }
+  }
+  by('simulation').hidden = by('fullCache').hidden = !scenario;
+  if (!scenario) {
+    for (const id of ['cacheThreshold', 'cacheAmounts', 'cacheTransfer', 'cacheDifference'])
+      by(id).textContent = '';
+    return;
+  }
+  const s = scenario;
+  by('keepValue').textContent = s.percent + '%';
+  by('keep').setAttribute('aria-valuetext', s.percent + '%');
+  by('cacheThreshold').textContent = retentionMessage(s);
+  by('cacheAmounts').textContent = 'A  ' + usd(s.aUsd) + '   ·   B  ' + usd(s.bUsd);
+  const diff = s.differenceBminusA;
+  const less = diff.startsWith('-');
+  const cost = usd(less ? diff.slice(1) : diff);
+  by('cacheDifference').textContent =
+    diff === '0'
+      ? say('两份报价持平', 'Both cost the same')
+      : say(less ? 'B 少花 ' : 'B 多花 ', less ? 'B costs less by ' : 'B costs more by ') + cost;
+  by('cacheDifference').classList.toggle('more', diff !== '0' && !less);
+  const kept = group(s.retainedReadTokens),
+    shifted = group(s.shiftedToInput);
+  by('cacheTransfer').textContent = say(
+    '保留 ' + kept + ' 个缓存 Token，另有 ' + shifted + ' 个转为普通输入。',
+    'Tokens still cached · ' + kept + '   /   Moved to fresh input · ' + shifted,
+  );
+}
+
 function render() {
   report = null;
   explainRates();
@@ -356,7 +446,9 @@ function render() {
   }
   by('ready').hidden = !report;
   by('download').disabled = !report;
+  simulate();
   if (!report) {
+    for (const id of ['delta', 'savings', 'chart', 'legend']) by(id).replaceChildren();
     const reason = pageError ? errorText(pageError) : !validRepeat ? t('error_repeat') : problems[0];
     show(by('hold'), reason);
     by('project').textContent = say(
@@ -427,6 +519,7 @@ function translate() {
 }
 function selectSample(n) {
   revision++;
+  by('keep').value = '90';
   sample = n;
   custom = false;
   reversed = false;
@@ -441,6 +534,7 @@ function selectSample(n) {
 }
 function externalInput() {
   revision++;
+  by('keep').value = '100';
   if (sample !== null) {
     rates = { A: {}, B: {} };
     by('repeat').value = '1';
@@ -459,6 +553,12 @@ by('samples').addEventListener('change', (ev) => {
 by('data').addEventListener('input', externalInput);
 by('distinct').addEventListener('change', calc);
 by('repeat').addEventListener('input', render);
+by('keep').addEventListener('input', simulate);
+by('cacheLink').addEventListener('click', () => by(scenario ? 'keep' : 'B-input').focus());
+by('fullCache').addEventListener('click', () => {
+  by('keep').value = '100';
+  simulate();
+});
 by('language').addEventListener('click', () => {
   en = !en;
   translate();
@@ -502,6 +602,7 @@ by('download').addEventListener('click', () => {
   if (!report) return;
   const entry = {
     ...report,
+    ...(scenario ? { cacheScenario: scenario } : {}),
     exampleUsage: sample !== null,
     rateSource: custom ? 'manual' : sample === 3 ? 'published-credit-snapshot-2026-12-26' : 'example',
   };

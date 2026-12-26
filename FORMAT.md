@@ -23,6 +23,18 @@ In both OpenAI formats, `total_tokens`, when present, must equal input plus outp
 
 Each price is an absolute USD rate per million tokens, not a multiplier. Price files have two objects named `A` and `B`, optionally with an exact top-level `model` filter. See [rates.json](examples/rates.json). Integers must have at most seven digits to the left of the decimal point. Use up to nine fractional digits with a leading zero for fractions.
 
+## Cache retention
+
+The optional CLI flag `--retain=N` accepts a whole percentage from 0 through 100. It adds a `cacheScenario` object to the normal result. Omitting the flag keeps the existing CLI output. The page exports its displayed scenario when available. For batches with no reads, the CLI returns `cacheScenario: null` if requested. A simulation needs B's fresh-input rate even for a fully cached batch.
+
+Let C be total cached read tokens after deduplication and repeats. At slider step N, B retains `floor(C × N / 100)` reads. Only the lost reads change category. Each becomes one fresh input token on B. A, cache writes, and output stay fixed.
+
+For retained count R, B's total is `B_original + (C − R) × (B_input_rate − B_read_rate) / 1,000,000` USD. The calculation uses integer prices and token counts. Fractional cents remain in the output.
+
+`bNoMoreThanA` gives the inclusive interval of retained counts where B costs at most A. It also gives the first and last qualifying whole-percentage settings after flooring. If B's read rate exceeds its fresh-input rate, the bound can be an upper limit. The value is null when B always costs more. A slider step is a share of previously cached tokens, independent of the overall prompt hit rate.
+
+This is a sensitivity check. It makes no prediction about routing, context lengths or a provider's ability to reuse a prompt. For a different cache write policy, enter measured usage for that scenario separately.
+
 ## Boundaries
 
 Text token estimates only. The calculator has no information about provider tiers, minimum fees, image or audio pricing, batch discounts, storage, exchange rates, taxes, rounding or separately billed server tools. Some detectable partial records and non-text charges are rejected. Unsupported vendor fields outside the schema may be ignored. Prepare the data before calculating and compare against an invoice before acting.

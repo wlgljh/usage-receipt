@@ -58,7 +58,7 @@ label.check {
 }
 button,
 select,
-input:not([type='checkbox']),
+input:not([type='checkbox']):not([type='range']),
 textarea {
   border-radius: 9px;
   border: 1px solid var(--grid);
@@ -500,6 +500,81 @@ textarea[aria-invalid='true'] {
 .inverse:hover:not(:disabled) {
   background: var(--mint);
   border-color: var(--mint);
+}
+#cacheLink {
+  color: var(--mint);
+  background: transparent;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  justify-content: flex-start;
+  padding: 4px 0;
+  min-height: 44px;
+  margin: -12px 0 7px;
+  align-self: flex-start;
+  border-color: transparent;
+}
+#cacheLink:hover {
+  color: white;
+}
+#simulation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr);
+  gap: 20px 38px;
+  align-items: center;
+  margin-top: 20px;
+}
+#keep {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 2px 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+  scroll-margin-block: 26vh;
+}
+#keepValue {
+  font: 700 1.15rem var(--mono);
+  color: var(--blue);
+}
+#cacheThreshold,
+#cacheTransfer {
+  color: var(--dim);
+  font-size: 0.9rem;
+}
+.scenarioResult {
+  background: var(--soft);
+  padding: 16px 20px;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  gap: 4px;
+}
+#cacheDifference {
+  font-size: 1.22rem;
+  line-height: 1.45;
+  color: var(--blue);
+}
+#cacheDifference.more {
+  color: var(--error);
+}
+@media (max-width: 760px) {
+  #simulation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scenarioResult {
+    padding: 14px;
+  }
+}
+@media print {
+  #fullCache,
+  #cacheLink,
+  #keep {
+    display: none !important;
+  }
+  #cacheScenario {
+    break-inside: avoid;
+  }
 }
 .detail,
 .method {

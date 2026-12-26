@@ -139,6 +139,9 @@
             <p id="savings"></p>
             <div id="chart" aria-hidden="true"></div>
             <div class="legend" id="legend" aria-hidden="true"></div>
+            <button id="cacheLink" type="button" data-t="cacheLink" hidden>
+              试算缓存命中减少的影响
+            </button>
           </div>
           <p hidden id="hold"></p>
           <div class="ticketFoot">
@@ -186,6 +189,38 @@
           仅估算文本 Token。未计入阶梯价、批处理折扣、工具费、税费、最低扣费或平台舍入。
         </p>
       </section>
+      <section id="cacheScenario" class="paper detail" aria-labelledby="cacheHeading" hidden>
+        <div class="sub">
+          <h2 id="cacheHeading">
+            <span class="step">03</span><span data-t="scenario">缓存变化试算</span>
+          </h2>
+          <button id="fullCache" type="button" class="under" data-t="fullCache">恢复全部命中</button>
+        </div>
+        <p class="hint" id="scenarioNote" data-t="scenarioNote"></p>
+        <p id="scenarioWarning" class="hint" hidden></p>
+        <div id="simulation">
+          <div>
+            <label for="keep" class="sub">
+              <span data-t="keep">B 保留原缓存读取量的比例</span><strong id="keepValue">90%</strong>
+            </label>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              value="90"
+              id="keep"
+              aria-describedby="scenarioNote cacheThreshold"
+            />
+            <p id="cacheThreshold"></p>
+          </div>
+          <div class="scenarioResult">
+            <span id="cacheAmounts"></span>
+            <strong id="cacheDifference" aria-live="polite" aria-atomic="true"></strong>
+            <span id="cacheTransfer"></span>
+          </div>
+        </div>
+      </section>
       <section id="method" class="paper method">
         <h2 data-t="how">算法说明</h2>
         <details>
@@ -223,7 +258,7 @@
       <p class="sr" role="status" id="announce" aria-atomic="true"></p>
     </main>
     <footer class="shell">
-      <span>Usage Receipt · v1.0</span>
+      <span>Usage Receipt · v1.1</span>
       <div class="refs">
         <a href="https://github.com/wlgljh/usage-receipt" rel="noreferrer">GitHub</a
         ><a

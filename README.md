@@ -15,6 +15,19 @@ Replay a text API workload against two price sheets and see which line items exp
 
 B charges more for fresh input and output, yet costs $4.10 less for this workload. Prices in this example are fictional.
 
+## What if cache hits drop after a switch?
+
+Suppose B keeps 90% of the original cache reads. It now charges the fresh-input price for 3 million extra tokens. At $2.25 instead of $0.10 per million, that adds $6.45. **B goes from saving $4.10 to costing $2.35 more.** Change the slider in the first demo to see where the choice flips.
+
+| Original cache reads kept on B | A | B | B minus A |
+| ---: | ---: | ---: | ---: |
+| 100% | $62.40 | $58.30 | −$4.10 |
+| 94% | $62.40 | $62.17 | −$0.23 |
+| 93% | $62.40 | $62.815 | +$0.415 |
+| 90% | $62.40 | $64.75 | +$2.35 |
+
+In this example B needs at least 28,093,024 of the 30,000,000 cached tokens to match or beat A. The [calculation](FORMAT.md#cache-retention) holds writes and output fixed. Actual cache behavior depends on the workload and provider.
+
 ## Use a real workload
 
 1. Open the offline HTML. Use redacted final receipts from **one text model and one billing policy**. Paste JSON, a JSON array or newline-delimited JSON, up to 4 MiB and 20,000 entries.
@@ -29,6 +42,7 @@ Node.js 20 or later. The commands below require no package installation.
 
 ```sh
 node receipt.cjs examples/usage.jsonl examples/rates.json 1000
+node receipt.cjs examples/usage.jsonl examples/rates.json 1000 --retain=90
 node receipt.cjs examples/mixed-ttl.json examples/ttl-rates.json
 node receipt.cjs examples/writes.json examples/ttl-rates.json
 node receipt.cjs examples/compatible.json examples/price-snapshot.json

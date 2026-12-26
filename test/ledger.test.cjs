@@ -4,13 +4,109 @@ const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 const { readFileSync } = require('node:fs');
-const { audit, quote, compare, Validation, maxSize, keys } = require('../src/ledger.js');
+const { audit, quote, compare, retention, Validation, maxSize, keys } = require('../src/ledger.js');
 const sample = (file) => readFileSync(path.join(__dirname, '../examples', file), 'utf8');
 const prices = JSON.parse(sample('ttl-rates.json'));
 const load = (data, options) => audit(JSON.stringify(data), options);
 const usage = { input_tokens: 17, output_tokens: 3 };
 const eq = (fn, code, row) =>
   assert.throws(fn, (e) => e instanceof Validation && e.code === code && (row == null || row === e.row));
+
+test('losing 10% of cached reads changes the winner without changing the quote', () => {
+  const r = audit(sample('usage.jsonl'));
+  const old = compare(r, prices.A, prices.B, 1000);
+  const s = retention(r, prices.A, prices.B, 1000, 90);
+  assert.equal(s.originalReadTokens, '30000000');
+  assert.equal(s.retainedReadTokens, '27000000');
+  assert.equal(s.shiftedToInput, '3000000');
+  assert.equal(s.aUsd, '62.4');
+  assert.equal(s.bUsd, '64.75');
+  assert.equal(s.differenceBminusA, '2.35');
+  assert.deepEqual(s.bNoMoreThanA, {
+    minTokens: '28093024',
+    maxTokens: '30000000',
+    minPercentStep: 94,
+    maxPercentStep: 100,
+  });
+  assert.deepEqual(old, compare(r, prices.A, prices.B, 1000));
+  assert.equal(retention(r, prices.A, prices.B, 1000, 100).bUsd, old.B.usd);
+  assert.equal(retention(r, prices.A, prices.B, 1000, 0).bUsd, '122.8');
+});
+
+test('integer break-even counts match an independent exhaustive search in both directions', () => {
+  for (const n of [1, 2, 3, 7, 31, 101, 219]) {
+    const r = load({ input_tokens: n, output_tokens: 0, input_tokens_details: { cached_tokens: n } });
+    for (let a = 0; a < 5; a++)
+      for (let read = 0; read < 5; read++)
+        for (let input = 0; input < 5; input++) {
+          const s = retention(r, { read: a }, { input, read }, 1, 81);
+          const fits = (m) => m * read + (n - m) * input <= n * a;
+          const hits = Array.from({ length: n + 1 }, (_, j) => j).filter(fits);
+          const steps = Array.from({ length: 101 }, (_, p) => p).filter((p) =>
+            fits(Math.floor((n * p) / 100)),
+          );
+          assert.deepEqual(
+            s.bNoMoreThanA,
+            hits.length
+              ? {
+                  minTokens: String(hits[0]),
+                  maxTokens: String(hits.at(-1)),
+                  minPercentStep: steps[0],
+                  maxPercentStep: steps.at(-1),
+                }
+              : null,
+          );
+        }
+  }
+});
+
+test('cache retention handles zero reads, explicit free rates and missing input rates', () => {
+  assert.equal(retention(load(usage), prices.A, prices.B, 1, 50), null);
+  const r = load({ input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 13 });
+  const free = { read: 0 };
+  eq(() => retention(r, free, free, 1, 90), 'unpriced');
+  assert.equal(retention(r, free, { ...free, input: 0 }, 1, 90).bUsd, '0');
+  for (const p of [NaN, '0', 0.1, 101, -5, null]) eq(() => retention(r, free, free, 1, p), 'retain');
+});
+
+test('retention preserves separate writes and output and supports counts above safe integers', () => {
+  const r = load({
+    input_tokens: 2,
+    output_tokens: 1,
+    cache_read_input_tokens: 9007199254740991,
+    cache_creation_input_tokens: 3,
+  });
+  const rate = { input: '0.000000001', read: '0', writeOther: '5', output: '1' };
+  const p = retention(r, rate, rate, 1000000, 0);
+  assert.equal(p.shiftedToInput, '9007199254740991000000');
+  assert.equal(p.aUsd, '16.000000002');
+  assert.equal(p.bUsd, '9007215.254740993');
+  assert.equal(p.bNoMoreThanA.minTokens, p.originalReadTokens);
+});
+
+test('CLI retains the original output shape unless a cache scenario is requested', () => {
+  const run = (...flags) =>
+    spawnSync(
+      process.execPath,
+      ['receipt.cjs', 'examples/usage.jsonl', 'examples/rates.json', '1000', ...flags],
+      { cwd: path.join(__dirname, '..'), encoding: 'utf8' },
+    );
+  const baseline = JSON.parse(run().stdout);
+  assert.equal(Object.hasOwn(baseline, 'cacheScenario'), false);
+  const { cacheScenario, ...rest } = JSON.parse(run('--retain=90').stdout);
+  assert.deepEqual(rest, baseline);
+  assert.equal(cacheScenario.bUsd, '64.75');
+  for (const flags of [
+    ['--retain=25', '--retain=90'],
+    ['--retain'],
+    ['--retain=0.01'],
+    ['--retain=101'],
+  ]) {
+    const bad = run(...flags);
+    assert.equal(bad.status, 2);
+    assert.equal(JSON.parse(bad.stderr).error, 'retain');
+  }
+});
 
 test('replay the three-line example, omit all identifying data', () => {
   const result = audit(sample('usage.jsonl'));

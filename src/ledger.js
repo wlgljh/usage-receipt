@@ -258,10 +258,12 @@ const Receipt = (() => {
     }
     return { repeat, usd: amount(total), items };
   }
+  function units(q) {
+    return q.items.reduce((s, i) => s + BigInt(i.tokens) * parseRate(i.usdPerMillion), 0n);
+  }
   function compare(result, a, b, repeat = 1) {
     const A = quote(result, a, repeat),
       B = quote(result, b, repeat);
-    const units = (q) => q.items.reduce((s, i) => s + BigInt(i.tokens) * parseRate(i.usdPerMillion), 0n);
     return {
       format: 'usage-receipt/1',
       rows: result.rows,
@@ -273,6 +275,57 @@ const Receipt = (() => {
       differenceBminusA: amount(units(B) - units(A)),
     };
   }
-  return Object.freeze({ keys, audit, quote, compare, parseRate, Validation, maxSize, maxRows });
+  // A is fixed. In B, every lost cache read is billed once as fresh input.
+  // The difference is affine in retained tokens. Solve both signs of the
+  // slope, including exact equality, without rounding a price or a token.
+  function retention(result, a, b, repeat, percent) {
+    if (!Number.isInteger(percent) || percent < 0 || percent > 100) throw new Validation('retain');
+    const A = quote(result, a, repeat);
+    const B = quote(result, b, repeat);
+    const all = result.counts.read * BigInt(A.repeat);
+    if (all === 0n) return null;
+    const fresh = parseRate(b.input, 'input');
+    const spread = fresh - parseRate(b.read, 'read');
+    const fullB = units(B);
+    const fullDelta = fullB - units(A);
+    const coldDelta = fullDelta + all * spread;
+    const retained = (all * BigInt(percent)) / 100n;
+    const lost = all - retained;
+    let affordable = null;
+    if (coldDelta <= 0n || fullDelta <= 0n) {
+      const min = coldDelta > 0n ? (coldDelta + spread - 1n) / spread : 0n;
+      const max = fullDelta > 0n ? -coldDelta / -spread : all;
+      affordable = {
+        minTokens: String(min),
+        maxTokens: String(max),
+        // For a slider step p, retained = floor(all * p / 100).
+        minPercentStep: Number((100n * min + all - 1n) / all),
+        maxPercentStep: max === all ? 100 : Number((100n * (max + 1n) - 1n) / all),
+      };
+    }
+    return {
+      format: 'usage-retention/1',
+      percent,
+      originalReadTokens: String(all),
+      retainedReadTokens: String(retained),
+      shiftedToInput: String(lost),
+      bInputUsdPerMillion: amount(fresh * 1000000n),
+      aUsd: A.usd,
+      bUsd: amount(fullB + lost * spread),
+      differenceBminusA: amount(fullDelta + lost * spread),
+      bNoMoreThanA: affordable,
+    };
+  }
+  return Object.freeze({
+    keys,
+    audit,
+    quote,
+    compare,
+    retention,
+    parseRate,
+    Validation,
+    maxSize,
+    maxRows,
+  });
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Receipt;

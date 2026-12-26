@@ -17,6 +17,19 @@
 
 B 在普通输入和输出上多算 4.90 美元，在缓存读取上省了 9 美元。把缓存命中当作普通输入再加收一次，A 会额外多出 60 美元。
 
+## 换服务后，缓存少命中一成会怎样？
+
+把第一个示例的滑块调到 90%。原有的 3,000 万个缓存 Token 中，300 万个改按普通输入收费。每百万从 0.10 美元变为 2.25 美元，B 多收 6.45 美元。**原来能省 4.10 美元，现在要多花 2.35 美元。**
+
+| B 保留原缓存读取量的比例 | A | B | B 减 A |
+| ---: | ---: | ---: | ---: |
+| 100% | $62.40 | $58.30 | −$4.10 |
+| 94% | $62.40 | $62.17 | −$0.23 |
+| 93% | $62.40 | $62.815 | +$0.415 |
+| 90% | $62.40 | $64.75 | +$2.35 |
+
+这组示例里，B 要保留至少 28,093,024 个缓存 Token 才不比 A 贵。滑块按整个百分点调整，最接近这个门槛且满足条件的一档是 94%。[算法](FORMAT.md#cache-retention)固定 A 的用量，假设 B 的写入和输出不变。实际命中情况还要看工作负载和服务商的规则。
+
 ## 换成自己的数据
 
 1. 下载后用浏览器打开 HTML。每批只用一个文本模型和一种计费条件。粘贴脱敏后的最终回执、用量对象、JSON 数组或 JSONL，支持 4 MiB 以内、最多 20,000 条。
@@ -35,6 +48,7 @@ B 在普通输入和输出上多算 4.90 美元，在缓存读取上省了 9 美
 
 ```sh
 node receipt.cjs examples/usage.jsonl examples/rates.json 1000
+node receipt.cjs examples/usage.jsonl examples/rates.json 1000 --retain=90
 node receipt.cjs examples/mixed-ttl.json examples/ttl-rates.json
 node receipt.cjs examples/writes.json examples/ttl-rates.json
 node --test test/ledger.test.cjs
