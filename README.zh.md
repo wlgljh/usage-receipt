@@ -2,7 +2,7 @@
 
 同样两次请求，A 的普通输入和输出都便宜，整批却贵了 4.10 美元。差额出在缓存命中。
 
-[在线试用](https://wlgljh.github.io/usage-receipt/#zh) · [下载单文件离线版](https://github.com/wlgljh/usage-receipt/releases/latest/download/usage-receipt.html) · [English](README.md)
+[在线试用](https://wlgljh.github.io/usage-receipt/#zh) · [试算其他格式](https://wlgljh.github.io/usage-receipt/#zh/brief) · [下载单文件离线版](https://github.com/wlgljh/usage-receipt/releases/latest/download/usage-receipt.html) · [English](README.md)
 
 ## 先看一笔账
 
@@ -83,7 +83,7 @@ node receipt.cjs examples/missing.jsonl examples/ttl-rates.json 1000
 node receipt.cjs examples/missing.jsonl examples/ttl-rates.json 1000 --read-total=9000 --retain=90
 node receipt.cjs examples/mixed-ttl.json examples/ttl-rates.json
 node receipt.cjs examples/writes.json examples/ttl-rates.json
-node --test test/ledger.test.cjs test/window.test.cjs
+node --test test/ledger.test.cjs test/window.test.cjs test/fixture.test.cjs
 node build.cjs
 ```
 
@@ -91,6 +91,12 @@ node build.cjs
 
 ## 适配其他格式
 
-可以用[适配需求表](https://github.com/wlgljh/usage-receipt/issues/new?template=adapter.yml)提交虚构样例。报错和功能建议免费。需要定制解析器及回归用例时，单一格式的小改动参考价 39 元起，范围、费用、档期及验收条件另行确认。开发会使用 AI 辅助。请勿在公开讨论里发布真实账单、密钥、联系方式或收款信息。
+[试算三行虚构用量](https://wlgljh.github.io/usage-receipt/#zh/brief)。第一行和第二行的数字相同。输入含缓存时，若它们是同一请求的重复回执，总量是 1,650 个 Token。若是没有编号的两次独立请求，总量就变成 2,750。输入和缓存分开统计时，这两个结果分别是 2,150 和 3,650。
+
+1. 选 CSV 或 JSONL，再选输入口径和重复规则。样例会显示三行原文和各项合计。
+2. 点「新标签页复算这三行」。新页按一批虚构数据和演示价格复算，保留原页的账单。也可下载标准 CSV 自行导入。手动导入多行无编号用量时，需自行确认各行互相独立。
+3. 展开草稿，核对转换前后的示例和期望数值。生成器只用固定样例和上述选择，不读取复算区的记录或价格。复制或保存后请先检查，工具不会自动提交。
+
+[格式反馈](https://github.com/wlgljh/usage-receipt/issues/new?template=adapter.yml)和报错免费。需要定制本地解析器及回归测试时，可把草稿粘贴到[公开询价表](https://github.com/wlgljh/usage-receipt/issues/new?template=brief.yml)，按需修改虚构字段。单一格式的小改动参考价 39 元起，使用 AI 辅助开发。询价不构成订单，范围、验收条件、费用和交期另行确认。请勿发布真实账单、密钥、联系方式或支付信息。
 
 MIT 开源，使用 Codex 开发。

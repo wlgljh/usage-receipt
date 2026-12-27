@@ -619,4 +619,223 @@ test('print prices use billed rates from either endpoint and omit unvalidated va
   assert.equal(el('p-B-read').textContent, '—');
   win.close();
 });
+
+function follow(win, link) {
+  const done = new Promise((resolve) => win.addEventListener('hashchange', resolve, { once: true }));
+  link.click();
+  return done;
+}
+test('brief navigation, skip link and language preserve the active batch and its pricing', async () => {
+  const { win, el, change, d } = fixture('zh/missing');
+  const secret = 'id,total_input,cache_read,output\nprivate-id,1777,377,122';
+  change('data', secret);
+  change('A-input', '381.007');
+  change('B-input', '251.613');
+  change('repeat', '72');
+  const previous = el('tokens').textContent;
+  assert.equal(previous, '136,728');
+  await follow(win, el('openBrief'));
+  assert.equal(win.location.hash, '#zh/brief');
+  assert.equal(d.activeElement, el('briefTitle'));
+  assert.equal(el('brief').hidden, false);
+  assert.equal(el('calculator').hidden, true);
+  assert.equal(el('methodLink').hidden, true);
+  el('skip').focus();
+  el('skip').click();
+  assert.equal(d.activeElement, el('briefTitle'));
+  el('bEach').click();
+  el('language').click();
+  assert.equal(el('briefTitle').textContent, 'How many tokens count?');
+  assert.equal(el('bGrand').textContent, '2,750');
+  assert.match(el('bJump').textContent, /2,750/);
+  el('bJump').click();
+  assert.equal(d.activeElement, el('bResultHead'));
+  assert.equal(el('briefBack').hash, '#en/missing');
+  assert.doesNotMatch(el('brief').outerHTML + el('bDraft').value, /private-id|381\.007|251\.613|1777/);
+  assert.equal(el('draftLink').href, 'https://github.com/wlgljh/usage-receipt/issues/new?template=brief.yml');
+  for (const id of ['draftLink', 'bVerify']) {
+    const link = el(id);
+    assert.equal(link.target, '_blank');
+    assert.ok(link.relList.contains('noopener') && link.relList.contains('noreferrer'));
+  }
+  await follow(win, el('briefBack'));
+  assert.equal(d.activeElement, el('openBrief'));
+  assert.equal(el('calculator').hidden, false);
+  assert.equal(el('brief').hidden, true);
+  assert.equal(el('methodLink').hidden, false);
+  assert.equal(el('data').value, secret);
+  assert.equal(el('repeat').value, '72');
+  assert.equal(el('A-input').value, '381.007');
+  assert.equal(el('B-input').value, '251.613');
+  assert.equal(el('tokens').textContent, previous);
+  change('data', 'private-id-not-parsed');
+  assert.equal(el('download').disabled, true);
+  await follow(win, el('openBrief'));
+  assert.equal(el('bEach').checked, true);
+  assert.doesNotMatch(el('bDraft').value, /private-id/);
+  await follow(win, el('briefBack'));
+  assert.equal(el('data').value, 'private-id-not-parsed');
+  assert.equal(el('download').disabled, true);
+  win.close();
+});
+test('brief downloads agree with an independent import for all eight formats and policies', async () => {
+  const { win, el, change } = fixture('zh/brief');
+  const { audit } = require('../src/ledger.js');
+  change('data', 'id,total_input,cache_read,output\nprivate-id,1777,377,122');
+  change('A-input', '525.451');
+  let file, filename;
+  win.URL.createObjectURL = (blob) => { file = blob; return 'blob:mock'; };
+  win.URL.revokeObjectURL = () => {};
+  win.HTMLAnchorElement.prototype.click = function () { filename = this.download; };
+  const download = async (id, expected) => {
+    file = filename = null;
+    el(id).click();
+    assert.equal(filename, expected);
+    const reader = new win.FileReader();
+    const data = await new Promise((resolve, reject) => {
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsText(file);
+    });
+    assert.doesNotMatch(data, /private-id|1777|525\.451/);
+    return data;
+  };
+  for (const lang of ['zh', 'en']) {
+    if (lang === 'en') el('language').click();
+    for (const format of ['csv', 'jsonl']) {
+      el(format === 'csv' ? 'bCsv' : 'bJson').click();
+      for (const included of [true, false]) {
+        el(included ? 'bTotal' : 'bFresh').click();
+        for (const dedup of [true, false]) {
+          el(dedup ? 'bDedup' : 'bEach').click();
+          const orig = await download('getOriginal', 'sample.' + format);
+          const std = await download('getStandard', 'converted.csv');
+          const draft = await download('getBrief', 'adapter-brief.txt');
+          assert.equal(el('bFileName').textContent, 'sample.' + format);
+          assert.equal(orig.trim().replaceAll('\r\n', '\n'), el('bRaw').textContent.replaceAll('\r\n', '\n'));
+          assert.equal(draft, el('bDraft').value + '\n');
+          for (const text of [orig, std]) assert.ok(draft.includes(text.replaceAll('\r\n', '\n')));
+          const actual = audit(std, { distinct: !dedup });
+          assert.equal(actual.checkedTotals, true);
+          assert.equal(actual.requests, dedup ? 2 : 3);
+          const total = included ? (dedup ? 1650 : 2750) : (dedup ? 2150 : 3650);
+          assert.equal(Number(actual.counts.input + actual.counts.read + actual.counts.output), total);
+          assert.equal(el('bGrand').textContent, total.toLocaleString('en-US'));
+          assert.ok(el('bAnnounce').textContent.includes(String(total)));
+          assert.ok(el('bAnnounce').textContent.includes(format.toUpperCase()));
+          const meters = ['Input', 'Read', 'Output'].map((key) => Number.parseFloat(el('meter' + key).style.width));
+          assert.ok(Math.abs(meters.reduce((x, y) => x + y) - 100) < 1e-8);
+        }
+      }
+    }
+  }
+  win.close();
+});
+test('replay links are limited to fixed examples and never approve subsequently imported rows', () => {
+  for (const lang of ['zh', 'en']) {
+    const { win, el } = fixture(lang + '/brief');
+    for (const format of ['csv', 'jsonl']) {
+      el(format === 'csv' ? 'bCsv' : 'bJson').click();
+      for (const included of [true, false]) {
+        el(included ? 'bTotal' : 'bFresh').click();
+        for (const dedup of [true, false]) {
+          el(dedup ? 'bDedup' : 'bEach').click();
+          const hash = [lang, 'verify', format, included ? 'total' : 'fresh', dedup ? 'id' : 'rows'].join('/');
+          assert.equal(el('bVerify').getAttribute('href'), '#' + hash);
+          const { win: tab, el: field, change } = fixture(hash);
+          assert.equal(field('samples').value, '6');
+          assert.equal(field('bJson').checked, format === 'jsonl');
+          assert.equal(field('bFresh').checked, !included);
+          assert.equal(field('bDedup').checked, dedup);
+          assert.equal(field('repeat').value, '1');
+          assert.equal(field('distinct').checked, !dedup);
+          assert.equal(field('tokens').textContent, el('bGrand').textContent);
+          assert.equal(field('download').disabled, false);
+          assert.equal(field('brief').hidden, true);
+          assert.ok(field('verifyResult').textContent.includes(el('bGrand').textContent));
+          change('repeat', '3');
+          assert.ok(field('verifyResult').textContent.includes(' × 3 = ' + field('tokens').textContent));
+          assert.match(field('mode').textContent, lang === 'zh' ? /示例/ : /Sample/);
+          change('data', 'fresh_input,cache_read,output\n3,2,1\n3,2,1');
+          assert.equal(field('distinct').checked, false);
+          assert.equal(field('download').disabled, true);
+          assert.ok(field('verifyResult').hidden);
+          assert.equal(field('A-input').value, '');
+          assert.equal(field('B-input').value, '');
+          assert.notEqual(field('inputError').textContent, '');
+          change('samples', '6', 'change');
+          assert.equal(field('tokens').textContent, el('bGrand').textContent);
+          change('samples', '4', 'change');
+          assert.equal(field('distinct').checked, false);
+          tab.close();
+        }
+      }
+    }
+    win.close();
+  }
+});
+test('unknown URL values are ignored and fragment navigation cannot replace work', async () => {
+  for (const bad of ['zh/brief?source=private-marker', 'en/verify/csv/fresh/rows&value=private-marker',
+    'en/verify/jsonl/fresh/private-marker', 'zh/verify/bad/total/id']) {
+    const { win, el } = fixture(bad);
+    assert.equal(el('brief').hidden, true);
+    assert.equal(el('samples').value, '0');
+    assert.equal(el('distinct').checked, false);
+    assert.doesNotMatch(el('data').value, /private-marker/);
+    win.close();
+  }
+  const { win, el, change } = fixture('en/brief');
+  const input = 'fresh_input,cache_read,output\n3,2,1\n3,2,1';
+  change('data', input);
+  const next = new Promise((resolve) => win.addEventListener('hashchange', resolve, { once: true }));
+  win.location.hash = '#en/verify/jsonl/total/rows';
+  await next;
+  assert.equal(el('data').value, input);
+  assert.equal(el('distinct').checked, false);
+  assert.equal(el('download').disabled, true);
+  win.close();
+});
+test('copy uses the generated draft, not the text field or a stale asynchronous result', async () => {
+  const { win, el } = fixture('en/brief');
+  const draft = el('bDraft').value;
+  let finish, clipboard;
+  Object.defineProperty(win.navigator, 'clipboard', {
+    value: { writeText: (value) => new Promise((resolve) => { clipboard = value; finish = resolve; }) },
+  });
+  assert.equal(clipboard, undefined);
+  el('bDraft').value = 'do not send';
+  el('copyBrief').click();
+  assert.equal(clipboard, draft);
+  el('bJson').click();
+  finish();
+  await Promise.resolve();
+  assert.match(el('bFeedback').textContent, /Options changed/);
+  assert.notEqual(clipboard, el('bDraft').value);
+  el('copyBrief').click();
+  finish();
+  await new Promise(setImmediate);
+  assert.match(el('bFeedback').textContent, /copied/);
+  assert.equal(clipboard, el('bDraft').value);
+  el('language').click();
+  assert.match(el('bFeedback').textContent, /重新复制/);
+  win.close();
+});
+test('manual copy selects only the synthetic draft when clipboard access is unavailable', async () => {
+  const { win, el, d } = fixture('zh/brief');
+  const draft = el('bDraft').value;
+  el('bDraft').value = 'do not select';
+  el('copyBrief').click();
+  await new Promise(setImmediate);
+  assert.equal(el('briefPreview').open, true);
+  assert.equal(d.activeElement, el('bDraft'));
+  assert.equal(el('bDraft').value, draft);
+  assert.equal(el('bDraft').selectionStart, 0);
+  assert.equal(el('bDraft').selectionEnd, draft.length);
+  assert.match(el('bFeedback').textContent, /手动复制/);
+  el('bEach').click();
+  assert.equal(el('bDraft').selectionEnd, 0);
+  assert.match(el('bFeedback').textContent, /重新复制/);
+  win.close();
+});
+
 test('no uncaught script exceptions', () => assert.deepEqual(failures, []));

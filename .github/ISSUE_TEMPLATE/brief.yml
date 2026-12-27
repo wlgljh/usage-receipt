@@ -1,0 +1,26 @@
+name: Adapter estimate · 单一格式定制询价
+description: Paste a synthetic example and expected counts. 粘贴虚构样例和验收值，先讨论范围和报价。
+title: "[Estimate] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [生成虚构样例](https://wlgljh.github.io/usage-receipt/#zh/brief) · [Build an example](https://wlgljh.github.io/usage-receipt/#en/brief)
+
+        讨论公开。请给标题加上 CSV 或 JSONL，粘贴草稿并按需改写虚构字段。一个小型解析器和回归测试参考价 39 元起，使用 AI 辅助开发，实际价格和交期另议。免费问题及建议请用 [格式反馈](https://github.com/wlgljh/usage-receipt/issues/new?template=adapter.yml)。
+
+        Public discussion. Add the file type to the title, paste your draft and adjust invented fields as needed. Small AI-assisted adapters with tests start at CNY 39. Scope, price and timeline require separate agreement. Use [format feedback](https://github.com/wlgljh/usage-receipt/issues/new?template=adapter.yml) for free suggestions.
+  - type: textarea
+    id: example
+    attributes:
+      label: Fictional example and expected result · 虚构样例和验收值
+      description: Include units and how to count repeated rows. 请注明单位、缓存口径和重复行规则。
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy and scope · 隐私与范围确认
+      options:
+        - label: I used invented data only. No real logs, keys, personal or payment details. This is an inquiry. 仅用虚构数据，无真实日志、密钥、个人或支付信息。询价不构成订单。
+          required: true

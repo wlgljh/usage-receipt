@@ -22,7 +22,7 @@
     </style>
   </head>
   <body>
-    <a class="skip" href="#main" data-t="skip">进入计算区</a>
+    <a id="skip" class="skip" href="#main" data-t="skip">进入计算区</a>
     <header>
       <div class="shell bar">
         <div class="brand">
@@ -34,12 +34,14 @@
           <span>Usage Receipt</span>
         </div>
         <nav aria-label="Tools">
-          <a href="#method" data-t="how">算法说明</a
+          <a id="methodLink" href="#method" data-t="how">算法说明</a
           ><button id="language" class="quiet" lang="en">English</button>
         </nav>
       </div>
     </header>
     <main id="main" class="shell">
+      <!-- BRIEF -->
+      <div id="calculator">
       <section class="heading">
         <div>
           <h1 data-t="title">同一份用量，两份报价</h1>
@@ -68,6 +70,7 @@
             <h2><span class="step">01</span><span data-t="source">用量记录</span></h2>
             <button id="clear" class="under" data-t="clear">清空</button>
           </div>
+          <p id="verifyResult" hidden></p>
           <div class="load">
             <label class="sr" for="samples" data-t="demos">载入示例</label>
             <select id="samples">
@@ -95,7 +98,10 @@
             </button>
             <input hidden id="file" type="file" accept=".json,.jsonl,.ndjson,.csv,.tsv,application/json,text/csv,text/tab-separated-values" />
           </div>
-          <label for="data" class="format" data-t="data">JSON、JSONL 或表格 · 仅需脱敏后的用量</label>
+          <div class="adaptWay">
+            <label for="data" class="format" data-t="data">JSON、JSONL 或表格 · 仅需脱敏后的用量</label>
+            <a id="openBrief" href="#zh/brief" data-t="briefOpen">格式不匹配？试个样例</a>
+          </div>
           <textarea
             id="data"
             rows="7"
@@ -334,9 +340,10 @@
         </details>
       </section>
       <p class="sr" role="status" id="announce" aria-atomic="true"></p>
+      </div>
     </main>
     <footer class="shell">
-      <span>Usage Receipt · v2.0</span>
+      <span>Usage Receipt · v2.1</span>
       <div class="refs">
         <a href="https://github.com/wlgljh/usage-receipt" rel="noreferrer">GitHub</a
         ><a

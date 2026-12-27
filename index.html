@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-ddim5EvHcFxyWJebU75S/Tzx9GT/urn8AolkgtZEqZE='; connect-src 'none'"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-qV7rWiO/j9TM3NrB6OX0R/u9pUTLEEj25xWOh3k7oZU='; connect-src 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <meta
@@ -927,6 +927,10 @@ details p {
   margin-bottom: 15px;
   font-size: 0.94rem;
 }
+footer .refs a {
+  flex: none;
+  white-space: nowrap;
+}
 footer {
   min-height: 100px;
   flex-wrap: wrap;
@@ -1221,10 +1225,227 @@ footer {
     display: none;
   }
 }
+/* The example page never takes user input beyond the six radio options. */
+.adaptWay, .briefHead, .sampleCaption, .briefActions, .briefTotal, .briefResult dl > div,
+.briefResult dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.adaptWay, .briefHead, .sampleCaption, .briefResult dl > div {
+  justify-content: space-between;
+}
+.adaptWay, .briefHead, .sampleCaption, .briefActions { flex-wrap: wrap; }
+.adaptWay { gap: 0 6px; margin: -5px 0 4px; }
+.adaptWay .format { margin: 0; }
+.adaptWay a, .briefBack, #draftLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: .9rem;
+  font-weight: 650;
+}
+.adaptWay a { font-size: .85rem; }
+.briefHead { margin-top: 13px; }
+.briefBack { text-decoration: none; }
+.briefBack:hover { text-decoration: underline; }
+#brief .heading { padding-block: 12px 22px; }
+#brief .heading p { max-width: 79ch; }
+#briefTitle:focus { outline: none; }
+#brief fieldset { border: 0; padding: 0; margin: 18px 0 0; min-width: 0; }
+#brief legend { padding: 0; font-weight: 650; font-size: .94rem; margin-bottom: 7px; }
+.togglePair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 11px;
+  padding: 4px;
+  gap: 4px;
+  background: #edf1f8;
+}
+.togglePair label { position: relative; cursor: pointer; display: flex; min-width: 0; }
+.togglePair input[type="radio"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+  margin: 0;
+}
+.togglePair span {
+  display: flex;
+  flex: 1;
+  background: transparent;
+  font-weight: 600;
+  font-size: .89rem;
+  color: var(--dim);
+  border: 1px solid transparent;
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 6px 8px;
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.35;
+}
+.togglePair label:hover span { border-color: var(--blue); }
+.togglePair input:checked + span {
+  color: var(--blue);
+  background: var(--paper);
+  border-color: #809add;
+  box-shadow: 0 1px 4px #27457814;
+}
+.togglePair input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 1px; }
+.sampleCaption { margin-top: 12px; font: 600 .84rem/1.4 var(--mono); }
+#bRaw {
+  font: .88rem/1.58 var(--mono);
+  margin: 0 0 9px;
+  padding: 13px 15px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f7f9fe;
+}
+.briefSmall, #brief .briefSmall { font-size: .86rem; color: var(--dim); line-height: 1.55; }
+.briefResult {
+  --qty1: #9eefd9;
+  --qty2: #bdcfff;
+  --qty3: #ffce87;
+  min-width: 0;
+  background: var(--ticket);
+  border-radius: 18px;
+  padding: 23px 27px;
+  display: flex;
+  flex-direction: column;
+  color: #fff;
+}
+.briefResult .step { color: var(--mint); background: #29426b; }
+.briefTotal { margin: 22px 0 5px; align-items: baseline; color: var(--light); flex-wrap: wrap; }
+.briefTotal strong {
+  letter-spacing: -.045em;
+  font-size: clamp(2.3rem, 4.5vw, 3.5rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: white;
+}
+.bMeter { display: flex; border-radius: 10px; overflow: hidden; height: 12px; margin-top: 24px; }
+.bMeter i + i { border-left: 2px solid var(--ticket); }
+#meterInput, .briefResult dl > div:first-child i { background: var(--qty1); }
+#meterRead, .briefResult dl > div:nth-child(2) i { background: var(--qty2); }
+#meterOutput, .briefResult dl > div:last-child i { background: var(--qty3); }
+.briefResult dl { margin: 11px 0 13px; }
+.briefResult dl > div { padding: 11px 0; border-bottom: 1px solid #3e567d; }
+.briefResult dt i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.briefResult dd { margin: 0; font: 650 1.08rem/1.4 var(--mono); }
+.briefResult p { color: var(--light); font-size: .94rem; }
+#bWhy { color: var(--mint); margin-bottom: 21px; }
+.bDownload { margin-top: auto; }
+.bDownload button { width: 100%; color: var(--ticket); border: 1px solid transparent; }
+.bDownload button:hover { background: var(--mint); }
+.bDownload button:focus-visible { outline-color: white; }
+#bVerify {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 5px;
+  font-size: .94rem;
+  font-weight: 650;
+  text-align: center;
+  color: var(--mint);
+}
+#bVerify:focus-visible { outline-color: white; }
+#bReplay { font-size: .86rem; }
+.briefOffer { margin-top: 21px; }
+.briefSplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 37px; }
+.briefSplit > div { min-width: 0; }
+#brief h2 span:last-child, .briefResult dt { flex: 1 1 0%; }
+#brief h2 .step { flex: none; }
+.briefResult dt span { flex: 1 1 0%; }
+.briefOffer h3 { margin: 0; font-size: 1.01rem; }
+.briefOffer p { margin: 9px 0 0; font-size: .94rem; }
+.briefActions { margin-top: 16px; }
+.bPrimary { color: white; background: var(--blue); border-color: var(--blue); }
+.bPrimary:hover { background: var(--ticket); }
+#bFeedback { font-size: .9rem; font-weight: 600; color: #115749; }
+.bSend { padding-left: 25px; border-left: 1px solid var(--border); }
+.bSend .briefSmall { margin-top: 0; }
+#briefPreview { margin-top: 16px; border-top: 1px solid var(--border); }
+#briefPreview summary { font-weight: 650; padding-top: 12px; min-height: 44px; color: var(--blue); }
+#bDraft { margin-top: 8px; background: var(--ground); height: 19rem; }
+#verifyResult {
+  background: #e5f7f1;
+  color: #115749;
+  font-weight: 650;
+  border-radius: 9px;
+  font-size: .94rem;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+}
+#bJump { display: none; }
+#bResultHead { scroll-margin-top: 30px; }
+#bResultHead:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
+@media (max-width: 920px) {
+  #bJump {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    border-color: transparent;
+    color: #fff;
+    background: var(--ticket);
+  }
+  #bJump:hover { background: var(--blue); }
+  #brief .layout, .briefSplit { grid-template-columns: minmax(0, 1fr); }
+  .bSend { border-left: none; padding-left: 0; border-top: 1px solid var(--border); padding-top: 17px; }
+}
+@media (max-width: 760px) {
+  .briefResult { padding: 19px 20px; border-radius: 15px; }
+  #bDraft { font-size: 1rem; }
+  .briefHead { gap: 3px 13px; margin-top: 7px; }
+  .adaptWay { gap: 0; }
+  .adaptWay .format { width: 100%; }
+  #brief .heading { padding-block: 14px 17px; }
+}
+@media (max-width: 420px) {
+  .briefResult { padding: 17px 15px; }
+  .briefActions > button { flex: 1 0 100%; }
+  #bRaw { font-size: .8rem; padding: 9px; }
+  .togglePair span { font-size: .85rem; padding-inline: 4px; }
+}
+@media (forced-colors: active) {
+  .togglePair input:checked + span { border: 3px solid Highlight; text-decoration: underline; }
+}
+@media print {
+  #brief .briefHead, #brief .briefOffer, #brief button, .adaptWay a, #bVerify, #bReplay, #bAnnounce { display: none !important; }
+  #brief .heading { padding: 0 0 6px; }
+  #brief .layout { display: block; }
+  #brief .paper, #brief .briefResult {
+    display: block;
+    color: black;
+    background: white;
+    border: 1px solid #666;
+    box-shadow: none;
+    padding: 10px 16px;
+    margin-bottom: 10px;
+    break-inside: avoid;
+  }
+  #brief .briefResult *, #brief .briefSmall { color: black; }
+  #brief .togglePair { display: inline; background: transparent; padding: 0; }
+  #brief label, #brief label span { display: inline; }
+  #brief .togglePair input:not(:checked) + span { display: none; }
+  #brief .togglePair input:checked + span { box-shadow: none; color: black; border: none; }
+  #brief fieldset, #brief legend { margin: 2px 0; }
+  #brief .briefTotal strong { font-size: 19pt; }
+  #brief dt span { white-space: nowrap; }
+  #brief .briefTotal, #brief #bWhy, #brief dl { margin: 6px 0; }
+  #brief .bMeter { display: none; }
+  #brief dl > div { padding: 5px 0; }
+}
     </style>
   </head>
   <body>
-    <a class="skip" href="#main" data-t="skip">进入计算区</a>
+    <a id="skip" class="skip" href="#main" data-t="skip">进入计算区</a>
     <header>
       <div class="shell bar">
         <div class="brand">
@@ -1236,12 +1457,101 @@ footer {
           <span>Usage Receipt</span>
         </div>
         <nav aria-label="Tools">
-          <a href="#method" data-t="how">算法说明</a
+          <a id="methodLink" href="#method" data-t="how">算法说明</a
           ><button id="language" class="quiet" lang="en">English</button>
         </nav>
       </div>
     </header>
     <main id="main" class="shell">
+      <section id="brief" hidden aria-labelledby="briefTitle">
+        <div class="briefHead">
+          <a class="briefBack" id="briefBack" href="#zh" data-t="briefBack">← 返回复算</a>
+          <span class="local" data-t="briefLocal"></span>
+        </div>
+        <div class="heading">
+          <div>
+            <h1 id="briefTitle" tabindex="-1" data-t="briefTitle">三行记录该算多少？</h1>
+            <p data-t="briefIntro"></p>
+          </div>
+        </div>
+        <div class="layout">
+          <section class="paper briefOptions" aria-labelledby="pickHead">
+            <h2 id="pickHead"><span class="step">01</span><span data-t="pickHead"></span></h2>
+            <fieldset>
+              <legend data-t="types"></legend>
+              <div class="togglePair">
+                <label><input type="radio" id="bCsv" name="bFile" autocomplete="off" checked /><span>CSV</span></label>
+                <label><input type="radio" id="bJson" name="bFile" autocomplete="off" /><span>JSONL</span></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend data-t="basisHead"></legend>
+              <div class="togglePair">
+                <label><input type="radio" id="bTotal" name="bBasis" autocomplete="off" checked /><span data-t="inRead"></span></label>
+                <label><input type="radio" id="bFresh" name="bBasis" autocomplete="off" /><span data-t="outRead"></span></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend data-t="idHead"></legend>
+              <div class="togglePair">
+                <label><input type="radio" id="bDedup" name="bRepeat" autocomplete="off" checked /><span data-t="oneRef"></span></label>
+                <label><input type="radio" id="bEach" name="bRepeat" autocomplete="off" /><span data-t="eachRef"></span></label>
+              </div>
+            </fieldset>
+            <button type="button" id="bJump" aria-controls="bResultHead"></button>
+            <div class="sampleCaption">
+              <strong id="bFileName"></strong>
+              <button type="button" class="under" id="getOriginal" data-t="bSave"></button>
+            </div>
+            <pre id="bRaw" tabindex="0" aria-labelledby="bFileName"></pre>
+            <p class="briefSmall" id="bMap"></p>
+          </section>
+          <section class="briefResult" aria-labelledby="bResultHead">
+            <h2 id="bResultHead" tabindex="-1"><span class="step">02</span><span data-t="bResultHead"></span></h2>
+            <div class="briefTotal"><strong id="bGrand"></strong><span>Tokens</span></div>
+            <p id="bApplied"></p>
+            <div class="bMeter" aria-hidden="true"><i id="meterInput"></i><i id="meterRead"></i><i id="meterOutput"></i></div>
+            <dl>
+              <div><dt><i></i><span data-t="bInputName"></span></dt><dd id="bInputCount"></dd></div>
+              <div><dt><i></i><span data-t="bReadName"></span></dt><dd id="bReadCount"></dd></div>
+              <div><dt><i></i><span data-t="bOutputName"></span></dt><dd id="bOutputCount"></dd></div>
+            </dl>
+            <p id="bWhy"></p>
+            <div class="bDownload">
+              <button type="button" id="getStandard" data-t="bCsvSave"></button>
+              <a id="bVerify" target="_blank" rel="noopener noreferrer" data-t="bVerify"></a>
+              <p id="bReplay"></p>
+            </div>
+            <span class="sr" id="bAnnounce" role="status" aria-atomic="true"></span>
+          </section>
+        </div>
+        <section class="paper briefOffer" aria-labelledby="briefOfferHead">
+          <div class="briefSplit">
+            <div>
+              <h2 id="briefOfferHead"><span class="step">03</span><span data-t="briefOfferHead"></span></h2>
+              <p data-t="bOffer"></p>
+              <div class="briefActions">
+                <button type="button" class="bPrimary" id="copyBrief" data-t="bCopy"></button>
+                <button type="button" class="quiet" id="getBrief" data-t="bFile"></button>
+              </div>
+              <p role="status" aria-atomic="true" id="bFeedback" hidden></p>
+            </div>
+            <div class="bSend">
+              <h3 data-t="bAsk"></h3>
+              <p data-t="bFee"></p>
+              <a id="draftLink" href="https://github.com/wlgljh/usage-receipt/issues/new?template=brief.yml"
+                target="_blank" rel="noopener noreferrer" data-t="bLink"></a>
+              <p class="briefSmall" data-t="bSafety"></p>
+            </div>
+          </div>
+          <details id="briefPreview">
+            <summary data-t="bPeek"></summary>
+            <label for="bDraft" class="sr" data-t="bText"></label>
+            <textarea id="bDraft" autocomplete="off" autocapitalize="off" spellcheck="false" readonly rows="13"></textarea>
+          </details>
+        </section>
+      </section>
+      <div id="calculator">
       <section class="heading">
         <div>
           <h1 data-t="title">同一份用量，两份报价</h1>
@@ -1270,6 +1580,7 @@ footer {
             <h2><span class="step">01</span><span data-t="source">用量记录</span></h2>
             <button id="clear" class="under" data-t="clear">清空</button>
           </div>
+          <p id="verifyResult" hidden></p>
           <div class="load">
             <label class="sr" for="samples" data-t="demos">载入示例</label>
             <select id="samples">
@@ -1297,7 +1608,10 @@ footer {
             </button>
             <input hidden id="file" type="file" accept=".json,.jsonl,.ndjson,.csv,.tsv,application/json,text/csv,text/tab-separated-values" />
           </div>
-          <label for="data" class="format" data-t="data">JSON、JSONL 或表格 · 仅需脱敏后的用量</label>
+          <div class="adaptWay">
+            <label for="data" class="format" data-t="data">JSON、JSONL 或表格 · 仅需脱敏后的用量</label>
+            <a id="openBrief" href="#zh/brief" data-t="briefOpen">格式不匹配？试个样例</a>
+          </div>
           <textarea
             id="data"
             rows="7"
@@ -1536,9 +1850,10 @@ footer {
         </details>
       </section>
       <p class="sr" role="status" id="announce" aria-atomic="true"></p>
+      </div>
     </main>
     <footer class="shell">
-      <span>Usage Receipt · v2.0</span>
+      <span>Usage Receipt · v2.1</span>
       <div class="refs">
         <a href="https://github.com/wlgljh/usage-receipt" rel="noreferrer">GitHub</a
         ><a
@@ -2138,6 +2453,74 @@ const Receipt = (() => {
   });
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Receipt;
+'use strict';
+// The complete input to the brief is four switches. No calculator, DOM, file or URL data.
+const AdapterFixture = (() => {
+  const make = (json, included, dedup, en, audit) => {
+    if (![json, included, dedup, en].every((v) => typeof v === 'boolean'))
+      throw new TypeError('Fixed options only.');
+    const tr = (zh, english) => (en ? english : zh);
+    const rows = [
+      ['A', 1000, 400, 100],
+      ['A', 1000, 400, 100],
+      ['B', 500, 100, 50],
+    ];
+    const csv = (head, data) =>
+      [head, ...data].map((row) => row.slice(dedup ? 0 : 1).join(',')).join('\r\n') + '\r\n';
+    const original = json
+      ? rows.map(([ref, up, reuse, down]) =>
+          JSON.stringify({ ...(dedup ? { ref } : {}), units: { up, reuse, down } })
+        ).join('\n') + '\n'
+      : csv(['ref', 'up', 'reuse', 'down'], rows);
+    const standard = csv(
+      ['id', included ? 'total_input' : 'fresh_input', 'cache_read', 'output', 'total_tokens'],
+      rows.map(([ref, up, reuse, down]) => [ref, up, reuse, down, up + down + (included ? 0 : reuse)]),
+    );
+    // Run the same audit as the calculator, including the totals and duplicate checks.
+    const { counts, requests, duplicates } = audit(standard, { distinct: !dedup });
+    const { input, read, output } = counts;
+    const total = input + read + output;
+    const rawInput = input + (included ? read : 0n);
+    const format = json ? 'JSONL' : 'CSV';
+    const prefix = json ? 'units.' : '';
+    const place = json
+      ? tr('读 units 对象中的三个计数。', 'Read the three counters inside units.')
+      : tr('按 UTF-8 读取带表头的逗号分隔文件。', 'Read a UTF-8 comma-separated file with a header.');
+    const mapping = [
+      included ? tr('up 已含 reuse，普通输入为 up − reuse。', 'up includes reuse. Fresh input is up minus reuse.')
+        : tr('up 不含 reuse，普通输入就是 up。', 'up excludes reuse. Fresh input is up.'),
+      tr('reuse 为缓存读取，down 为输出。本例没有缓存写入。', 'reuse counts cached input and down counts output. No cache writes in this example.'),
+    ].join(en ? ' ' : '');
+    const identity = dedup
+      ? tr('相同 ref 和计数只算一次。同一 ref 的计数冲突时请停止并报告行号。',
+          'Count identical repeats of ref once. If the counts disagree for a ref, stop and report the row number.')
+      : tr('没有请求号。已确认每行独立计费，即使数字相同也保留。',
+          'No request IDs. Each row is a distinct billed request, even if two rows have the same counts.');
+    const expected = tr(
+      '验收应得到 ' + requests + ' 次请求，去重 ' + duplicates + ' 行。普通输入 ' + input +
+        '，缓存读取 ' + read + '，输出 ' + output + '，共 ' + total + ' 个 Token。',
+      'Expect ' + requests + ' requests. ' + duplicates + (duplicates === 1 ? ' duplicate row removed. ' : ' duplicate rows removed. ') + input +
+        ' fresh input + ' + read + ' cached input + ' + output + ' output = ' + total + ' tokens.',
+    );
+    const scope = tr('请评估一个将 ' + format + ' 转为标准 CSV 的本地解析器，附回归测试。请先确认报价和交付时间。',
+      'Please quote a local ' + format + ' to CSV adapter with a regression test and an estimated delivery date.');
+    const block = (name, txt) => '~~~' + name + '\n' + txt.replaceAll('\r\n','\n') + '~~~';
+    const draft = [
+      scope,
+      tr('以下是单一文本模型的虚构样例，单位为 Token。', 'Synthetic usage for one text model, in tokens.'),
+      block(json ? 'jsonl' : 'csv', original),
+      place + (en ? ' ' : '') + mapping,
+      identity,
+      tr('转换后应保留三行。复算时按上述规则汇总。', 'Keep all three rows in the conversion. Apply the counting rule at audit time.'),
+      block('csv', standard),
+      expected,
+    ].join('\n\n');
+    return Object.freeze({ original, standard, draft, format, prefix, mapping, identity, expected,
+      rawInput, included, dedup, input, read, output, total, requests, duplicates });
+  };
+  return Object.freeze({ make });
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = AdapterFixture;
 ;(() => {
 const demo={"examples":["{\"id\":\"test-one\",\"model\":\"example-text\",\"usage\":{\"input_tokens\":20000,\"input_tokens_details\":{\"cached_tokens\":8000},\"output_tokens\":2000,\"total_tokens\":22000}}\n{\"id\":\"test-two\",\"model\":\"example-text\",\"usage\":{\"input_tokens\":24000,\"input_tokens_details\":{\"cached_tokens\":22000},\"output_tokens\":800,\"total_tokens\":24800}}\n{\"id\":\"test-two\",\"model\":\"example-text\",\"usage\":{\"input_tokens\":24000,\"input_tokens_details\":{\"cached_tokens\":22000},\"output_tokens\":800,\"total_tokens\":24800}}","{\n  \"type\":\"message\",\n  \"model\":\"example-messages\",\n  \"usage\":{\n    \"input_tokens\":1000,\n    \"cache_read_input_tokens\":55000,\n    \"cache_creation_input_tokens\":4000,\n    \"cache_creation\":{\"ephemeral_5m_input_tokens\":3000,\"ephemeral_1h_input_tokens\":1000},\n    \"output_tokens\":900\n  }\n}","{\n  \"type\":\"response.completed\",\n  \"response\":{\n    \"id\":\"sample-three\",\n    \"model\":\"example-responses\",\n    \"usage\":{\n      \"input_tokens\":12000,\n      \"input_tokens_details\":{\n        \"cached_tokens\":4000,\n        \"cache_write_tokens\":7000,\n        \"cache_write_tokens_details\":{\"ttl_30m_tokens\":6000,\"ttl_12h_tokens\":1000}\n      },\n      \"output_tokens\":1200\n    }\n  }\n}","{\n  \"model\":\"deepseek-v4.1-flash\",\n  \"usage\":{\n    \"prompt_tokens\":22000,\n    \"prompt_cache_hit_tokens\":15000,\n    \"prompt_cache_miss_tokens\":7000,\n    \"completion_tokens\":1500,\n    \"total_tokens\":23500\n  }\n}","id,model,total_input,cache_read,output,total_tokens\ntest-one,example-text,20000,8000,2000,22000\ntest-two,example-text,24000,22000,800,24800\ntest-two,example-text,24000,22000,800,24800","{\"id\":\"red\",\"usage\":{\"prompt_tokens\":10000,\"prompt_tokens_details\":{\"cached_tokens\":6000},\"completion_tokens\":600}}\n{\"id\":\"blue\",\"usage\":{\"prompt_tokens\":2000,\"prompt_tokens_details\":{\"cached_tokens\":0},\"completion_tokens\":300}}\n{\"id\":\"green\",\"usage\":{\"prompt_tokens\":4000,\"completion_tokens\":1000}}"],"rates":{"A":{"input":"2.00","read":"0.40","output":"8.00","write5m":"2.50","write1h":"4.00","write30m":"2.50","write12h":"5.00"},"B":{"input":"2.25","read":"0.10","output":"8.50","write5m":"2.70","write1h":"4.20","write30m":"2.70","write12h":"5.20"}},"snapshot":{"source":"https://tokenlynk.online/api/pricing","as_of":"2026-12-26T03:56:08Z","price_unit":"per_1m_tokens","model":"deepseek-v4.1-flash","A":{"group":"deepseek稳定","input":"0.2","read":"0.004","output":"0.8"},"B":{"group":"deepseek满血","input":"0.4","read":"0.008","output":"1.6"}}};
 'use strict';
@@ -2345,8 +2728,10 @@ const labels = {
   error_file: ['文件读取失败。请使用 UTF-8 文本。', 'File read failed. Use UTF-8 text.'],
   error_default: ['无法完成计算，请检查输入。', 'Unable to calculate. Check the input.'],
 };
-const initial = /^#(zh|en)(\/csv|\/missing)?$/.exec(location.hash);
-let en = initial ? initial[1] === 'en' : !navigator.language?.toLowerCase().startsWith('zh');
+const initial = /^#(zh|en)(\/csv|\/missing|\/brief)?$/.exec(location.hash);
+const replay = /^#(zh|en)\/verify\/(csv|jsonl)\/(total|fresh)\/(id|rows)$/.exec(location.hash);
+const locale = initial || replay;
+let en = locale ? locale[1] === 'en' : !navigator.language?.toLowerCase().startsWith('zh');
 let current = null,
   priced = null,
   windowReport = null,
@@ -2862,6 +3247,11 @@ function render() {
   by('tokens').textContent = valid
     ? group(Object.values(priced.counts).reduce((s, n) => s + n, capacity) * count)
     : '—';
+  show(by('verifyResult'), valid && sample === replaySample
+    ? say('转换样例 · ', 'Converted example · ') +
+      (repeats === 1 ? '' : group(replayChoice.total) + ' × ' + group(repeats) + ' = ') +
+      by('tokens').textContent + ' Tokens'
+    : '');
   for (const side of ['A', 'B']) {
     by('sum' + side).textContent = side + '  ' + tableCost(side);
     for (const key of Receipt.keys) {
@@ -2964,6 +3354,7 @@ function translate() {
   by('language').textContent = en ? '中文' : 'English';
   by('language').lang = en ? 'zh-Hans' : 'en';
   if (rates) calc();
+  locateBrief();
 }
 function selectSample(n) {
   revision++;
@@ -2976,7 +3367,8 @@ function selectSample(n) {
   rates = JSON.parse(JSON.stringify(n === 3 ? demo.snapshot : demo.rates));
   by('samples').value = String(n);
   by('data').value = demo.examples[n];
-  by('distinct').checked = false;
+  // This exception applies only to the fixed, synthetic, explicitly distinct replay rows.
+  by('distinct').checked = n === replaySample && replayChoice?.dedup === false;
   by('repeat').value = n === 0 || n === 4 || n === 5 ? '1000' : '1';
   clearReading();
   calc();
@@ -3100,8 +3492,182 @@ by('download').addEventListener('click', () => {
   };
   saveFile(JSON.stringify(entry, null, 2) + '\n', 'application/json', 'usage-receipt.json');
 });
+// An independent worked example, reachable from the main screen and a shareable link.
+Object.assign(labels, {
+  briefOpen: ['格式不匹配？试个样例', 'Different format? Try an example'],
+  briefBack: ['← 返回复算', '← Calculator'],
+  briefLocal: ['只用虚构数据', 'Fictional data only'],
+  briefTitle: ['三行记录该算多少？', 'How many tokens count?'],
+  briefIntro: [
+    '用三行虚构数据，看看缓存和重复记录如何影响总量。这里不读取你的账单或单价。',
+    'Choose the rules that fit your bill and check three example rows. This page uses fixed samples only. Your records and prices stay in the calculator.',
+  ],
+  pickHead: ['选择计数规则', 'Choose the rules'],
+  types: ['原始文件', 'Source file'],
+  basisHead: ['输入量 up 包含缓存读取吗？', 'Does up include cache reads?'],
+  inRead: ['已含缓存', 'Included in up'],
+  outRead: ['缓存另计', 'Billed separately'],
+  idHead: ['前两行数字相同，怎么算？', 'How do you count the first two rows?'],
+  oneRef: ['同号只算一次', 'Same ID, count once'],
+  eachRef: ['无编号，分别算', 'No IDs, count both'],
+  bSave: ['下载原样例 ↓', 'Save source ↓'],
+  bResultHead: ['核对总用量', 'Check the expected result'],
+  bInputName: ['普通输入', 'Fresh input'],
+  bReadName: ['缓存读取', 'Cache reads'],
+  bOutputName: ['输出', 'Output'],
+  bCsvSave: ['下载转换后的 CSV ↓', 'Save the converted CSV ↓'],
+  bVerify: ['新标签页复算这三行 ↗', 'Check these rows in a new tab ↗'],
+  replayLabel: ['示例 · 转换结果', 'Sample · Converted CSV'],
+  briefOfferHead: ['生成一份适配需求', 'Get the example brief'],
+  bOffer: [
+    '草稿含原始三行、转换结果和验收值。换选项时，草稿也会跟着变。可以留给自己核对，或交给开发者。',
+    'The brief includes both files and the expected counts. It updates with your choices. Keep it as a test case or share it with a developer.',
+  ],
+  bCopy: ['复制虚构样例和需求', 'Copy example brief'],
+  bFile: ['保存为文本 ↓', 'Save text ↓'],
+  bAsk: ['需要定制解析器？', 'Need a custom parser?'],
+  bFee: [
+    '适配一种简单格式，39 元起。交付本地解析器和回归测试，开发时会使用 AI。价格和交期另议，询价不构成订单。',
+    'Small adapters for one format start at CNY 39, including a local parser and a regression test. AI-assisted. Agree on price and timing before ordering.',
+  ],
+  bLink: ['去 GitHub 询价 ↗', 'Request an estimate on GitHub ↗'],
+  bSafety: [
+    '表单公开，打开时不会带入内容。请自行粘贴草稿，按需改写虚构字段。不要附真实日志、密钥、联系方式或付款信息。',
+    'Public form. Nothing is prefilled. Paste the draft and edit only invented fields. Omit logs, keys, contact details and payment information.',
+  ],
+  bPeek: ['查看完整草稿', 'Preview the full brief'],
+  bText: ['虚构样例和需求全文', 'Complete fictional example and requirements'],
+  bCopyOK: ['已复制当前草稿，可粘贴到公开表单。', 'Current brief copied. You can paste it into the public form.'],
+  bCopyManual: ['已选中草稿，请手动复制或保存文本。', 'Brief selected. Copy manually or save the text file.'],
+  bCopyOld: ['选项已变，剪贴板可能还是旧稿，请重新复制。', 'Options changed. Copy again to update your clipboard.'],
+  bSaved: ['已请求保存当前草稿。', 'Text download requested.'],
+});
+// Only a new document can load a replay. There are eight fixed examples and no free-text parameters.
+let worked, copied = false, copyVersion = 0;
+const replaySample = 6;
+const replayChoice = replay && AdapterFixture.make(
+  replay[2] === 'jsonl', replay[3] === 'total', replay[4] === 'id', en, Receipt.audit,
+);
+if (replayChoice) {
+  const opt = node('option');
+  opt.value = String(replaySample);
+  opt.dataset.t = 'replayLabel';
+  by('samples').append(opt);
+  demo.examples[replaySample] = replayChoice.standard;
+  by(replay[2] === 'jsonl' ? 'bJson' : 'bCsv').checked = true;
+  by(replayChoice.included ? 'bTotal' : 'bFresh').checked = true;
+  by(replayChoice.dedup ? 'bDedup' : 'bEach').checked = true;
+}
+const calculatorAnchor = /^#(?:zh|en)\/(csv|missing)$/.exec(location.hash)?.[1] || '';
+const briefRoute = /^#(zh|en)\/brief$/;
+function renderExample() {
+  const sample = AdapterFixture.make(
+    by('bJson').checked, by('bTotal').checked, by('bDedup').checked, en, Receipt.audit,
+  );
+  const changed = worked && sample.draft !== worked.draft;
+  if (changed) {
+    copyVersion++;
+    show(by('bFeedback'), copied ? t('bCopyOld') : '');
+  }
+  worked = sample;
+  by('bFileName').textContent = 'sample.' + sample.format.toLowerCase();
+  by('bMap').textContent = (sample.prefix ? say('取 units 里的三个计数。', 'Use the counters in units. ') : '') + sample.mapping;
+  by('bRaw').textContent = sample.original.trimEnd();
+  by('bGrand').textContent = group(sample.total);
+  by('bJump').textContent = group(sample.total) + say(' Tokens · 查看明细 ↓', ' tokens · See breakdown ↓');
+  by('bApplied').textContent = sample.dedup
+    ? say('3 行 → 2 次请求。编号 A 重复，只计一次。', '3 rows → 2 requests. The two A rows count once.')
+    : say('3 行 → 3 次请求。数字相同也分别计费。', '3 rows → 3 requests. Identical counts are billed separately.');
+  for (const [key, value] of [['Input', sample.input], ['Read', sample.read], ['Output', sample.output]]) {
+    by('b' + key + 'Count').textContent = group(value);
+    by('meter' + key).style.width = Number(value) * 100 / Number(sample.total) + '%';
+  }
+  by('bWhy').textContent = sample.included
+    ? say('普通输入为 ', 'Fresh input = ') + group(sample.rawInput) + ' − ' + group(sample.read) +
+      ' = ' + group(sample.input) + say('。缓存只计一次。', '. Cache reads count once.')
+    : say('普通输入保持 ', 'Fresh input stays at ') + group(sample.input) +
+      say('，另加缓存读取 ', '. Add ') + group(sample.read) + say('。', ' cache reads.');
+  by('bVerify').href = (en ? '#en/' : '#zh/') + 'verify/' + sample.format.toLowerCase() +
+    (sample.included ? '/total' : '/fresh') + (sample.dedup ? '/id' : '/rows');
+  by('bReplay').textContent = say(
+    '用虚构单价算一批，不影响当前账单。', 'One batch, fictional rates. Your current data stays here.',
+  ) + (sample.dedup ? '' : say('这三行按独立请求计算。', ' All three rows count separately.'));
+  by('bAnnounce').textContent = sample.format + ' · ' + sample.expected;
+  if (by('bDraft').value !== sample.draft) {
+    by('bDraft').value = sample.draft;
+    by('bDraft').scrollTop = 0;
+    by('bDraft').setSelectionRange(0, 0);
+  }
+}
+function locateBrief(focus = false) {
+  const open = briefRoute.test(location.hash);
+  const switching = open === by('brief').hidden;
+  const lang = en ? '#en' : '#zh';
+  by('openBrief').href = lang + '/brief';
+  by('briefBack').href = lang + (calculatorAnchor ? '/' + calculatorAnchor : '');
+  by('methodLink').hidden = open;
+  by('brief').hidden = !open;
+  by('calculator').hidden = open;
+  by('skip').textContent = open ? say('进入格式样例', 'Skip to example') : t('skip');
+  document.title = 'Usage Receipt · ' + t(open ? 'briefTitle' : 'title');
+  if (open) renderExample();
+  if (switching && focus) {
+    if (open) {
+      by('briefTitle').focus({ preventScroll: true });
+      document.scrollingElement?.scrollTo?.(0, 0);
+    } else {
+      by('openBrief').focus();
+    }
+  }
+}
+by('bJump').addEventListener('click', () => {
+  by('bResultHead').focus({ preventScroll: true });
+  by('bResultHead').scrollIntoView?.({ block: 'start' });
+});
+by('skip').addEventListener('click', (event) => {
+  if (by('brief').hidden) return;
+  event.preventDefault();
+  by('briefTitle').focus();
+});
+window.addEventListener('hashchange', () => {
+  // Fragment navigation switches panels only. Never replace calculator inputs via the URL.
+  locateBrief(true);
+});
+for (const option of document.querySelectorAll('#brief input[type="radio"]')) {
+  option.addEventListener('change', renderExample);
+}
+by('copyBrief').addEventListener('click', async () => {
+  if (!worked || by('brief').hidden) return;
+  const serial = ++copyVersion;
+  const frozen = worked;
+  copied = true;
+  try {
+    await navigator.clipboard.writeText(frozen.draft);
+    if (serial !== copyVersion) return;
+    show(by('bFeedback'), t('bCopyOK'));
+  } catch {
+    if (serial !== copyVersion || by('brief').hidden) return;
+    by('bDraft').value = frozen.draft;
+    by('briefPreview').open = true;
+    by('bDraft').focus();
+    by('bDraft').select();
+    show(by('bFeedback'), t('bCopyManual'));
+  }
+});
+by('getOriginal').addEventListener('click', () => {
+  if (worked.format === 'CSV') saveFile(worked.original, 'text/csv;charset=utf-8', 'sample.csv');
+  else saveFile(worked.original, 'application/x-ndjson;charset=utf-8', 'sample.jsonl');
+});
+by('getStandard').addEventListener('click', () => {
+  saveFile(worked.standard, 'text/csv;charset=utf-8', 'converted.csv');
+});
+by('getBrief').addEventListener('click', () => {
+  copyVersion++;
+  saveFile(worked.draft + '\n', 'text/plain;charset=utf-8', 'adapter-brief.txt');
+  show(by('bFeedback'), t('bSaved'));
+});
 translate();
-selectSample(initial?.[2] === '/missing' ? 5 : initial?.[2] === '/csv' ? 4 : 0);
+selectSample(replayChoice ? replaySample : initial?.[2] === '/missing' ? 5 : initial?.[2] === '/csv' ? 4 : 0);
 })();
     </script>
   </body>

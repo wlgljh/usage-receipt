@@ -14,10 +14,12 @@ const examples = [
 const rates = JSON.parse(read('examples/ttl-rates.json'));
 const snapshot = JSON.parse(read('examples/price-snapshot.json'));
 const data = JSON.stringify({ examples, rates, snapshot }).replaceAll('<', '\\u003c');
-const js = read('src/ledger.js') + '\n;(() => {\nconst demo=' + data + ';\n' + read('src/app.js') + '\n})();';
+const app = read('src/app.js').replace('/* BRIEF */', () => read('src/brief.js'));
+const js = read('src/ledger.js') + '\n' + read('src/fixture.js') + '\n;(() => {\nconst demo=' + data + ';\n' + app + '\n})();';
 const source =
   read('src/shell.html')
-    .replace('/* STYLE */', () => read('src/style.css'))
+    .replace('<!-- BRIEF -->', () => read('src/brief.html').trimStart())
+    .replace('/* STYLE */', () => read('src/style.css') + '\n' + read('src/brief.css'))
     .replace('/* SCRIPT */', () => js) + '\n';
 const scripts = [...source.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 if (scripts.length !== 1 || !scripts[0][1].includes(js)) throw new Error('Unexpected script element.');

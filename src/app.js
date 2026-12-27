@@ -203,8 +203,10 @@ const labels = {
   error_file: ['文件读取失败。请使用 UTF-8 文本。', 'File read failed. Use UTF-8 text.'],
   error_default: ['无法完成计算，请检查输入。', 'Unable to calculate. Check the input.'],
 };
-const initial = /^#(zh|en)(\/csv|\/missing)?$/.exec(location.hash);
-let en = initial ? initial[1] === 'en' : !navigator.language?.toLowerCase().startsWith('zh');
+const initial = /^#(zh|en)(\/csv|\/missing|\/brief)?$/.exec(location.hash);
+const replay = /^#(zh|en)\/verify\/(csv|jsonl)\/(total|fresh)\/(id|rows)$/.exec(location.hash);
+const locale = initial || replay;
+let en = locale ? locale[1] === 'en' : !navigator.language?.toLowerCase().startsWith('zh');
 let current = null,
   priced = null,
   windowReport = null,
@@ -720,6 +722,11 @@ function render() {
   by('tokens').textContent = valid
     ? group(Object.values(priced.counts).reduce((s, n) => s + n, capacity) * count)
     : '—';
+  show(by('verifyResult'), valid && sample === replaySample
+    ? say('转换样例 · ', 'Converted example · ') +
+      (repeats === 1 ? '' : group(replayChoice.total) + ' × ' + group(repeats) + ' = ') +
+      by('tokens').textContent + ' Tokens'
+    : '');
   for (const side of ['A', 'B']) {
     by('sum' + side).textContent = side + '  ' + tableCost(side);
     for (const key of Receipt.keys) {
@@ -822,6 +829,7 @@ function translate() {
   by('language').textContent = en ? '中文' : 'English';
   by('language').lang = en ? 'zh-Hans' : 'en';
   if (rates) calc();
+  locateBrief();
 }
 function selectSample(n) {
   revision++;
@@ -834,7 +842,8 @@ function selectSample(n) {
   rates = JSON.parse(JSON.stringify(n === 3 ? demo.snapshot : demo.rates));
   by('samples').value = String(n);
   by('data').value = demo.examples[n];
-  by('distinct').checked = false;
+  // This exception applies only to the fixed, synthetic, explicitly distinct replay rows.
+  by('distinct').checked = n === replaySample && replayChoice?.dedup === false;
   by('repeat').value = n === 0 || n === 4 || n === 5 ? '1000' : '1';
   clearReading();
   calc();
@@ -958,5 +967,6 @@ by('download').addEventListener('click', () => {
   };
   saveFile(JSON.stringify(entry, null, 2) + '\n', 'application/json', 'usage-receipt.json');
 });
+/* BRIEF */
 translate();
-selectSample(initial?.[2] === '/missing' ? 5 : initial?.[2] === '/csv' ? 4 : 0);
+selectSample(replayChoice ? replaySample : initial?.[2] === '/missing' ? 5 : initial?.[2] === '/csv' ? 4 : 0);

@@ -2,7 +2,7 @@
 
 Replay a text API workload against two price sheets and see which line items explain the difference. One HTML file, zero runtime dependencies, no telemetry. English and 简体中文.
 
-[Try it in English](https://wlgljh.github.io/usage-receipt/#en) · [中文版](https://wlgljh.github.io/usage-receipt/#zh) · [Download the offline file](https://github.com/wlgljh/usage-receipt/releases/latest/download/usage-receipt.html) · [中文说明](README.zh.md)
+[Try it in English](https://wlgljh.github.io/usage-receipt/#en) · [Check another format](https://wlgljh.github.io/usage-receipt/#en/brief) · [中文版](https://wlgljh.github.io/usage-receipt/#zh) · [Download the offline file](https://github.com/wlgljh/usage-receipt/releases/latest/download/usage-receipt.html) · [中文说明](README.zh.md)
 
 **Why check the receipt?** Take the included [three records](examples/usage.jsonl). One is a duplicate. The two distinct requests report 44,000 input tokens in all. Of those, 30,000 were cached. Pricing 44,000 at the fresh rate and then adding cache charges again would overstate card A by $60 after 1,000 batches.
 
@@ -90,7 +90,7 @@ Only the fourth demo uses published rates. It pairs synthetic usage with [two pu
 
 ```sh
 node build.cjs
-node --test test/ledger.test.cjs test/window.test.cjs
+node --test test/ledger.test.cjs test/window.test.cjs test/fixture.test.cjs
 npm ci --ignore-scripts
 npm run test:ui
 ```
@@ -99,6 +99,12 @@ Only the optional DOM checks use development dependencies. The ledger tests incl
 
 ## Request an adapter
 
-[Describe an input format](https://github.com/wlgljh/usage-receipt/issues/new?template=adapter.yml) with **fictional rows only**. Public bug reports and feature requests are free. If you need a custom parser and a runnable regression test, indicate your scope and budget. A small single-format adaptation starts at CNY 39, subject to agreement on the sample, acceptance criteria, price and availability. Work is AI-assisted. No deposits or payment information in issues.
+[Try the same three fictional rows](https://wlgljh.github.io/usage-receipt/#en/brief) under different billing rules. With cache reads included in the input, you should see 1,650 tokens if the first two rows represent one request and 2,750 if each row is billed. With separate cache reads, those totals become 2,150 and 3,650.
+
+1. Select CSV or JSONL, the input basis and the duplicate policy. Compare the original rows with the fresh, cached and output counts.
+2. Check the converted rows in a new tab, with fictional rates and one batch. Your open calculation stays intact. You can also download the standard CSV. Manual imports with multiple rows and missing IDs still require confirmation.
+3. Preview, copy or save a short brief with both files and the expected result. It uses only the fixed examples and your choices. Your own records and prices stay out of the draft. The tool never submits it.
+
+[Format feedback](https://github.com/wlgljh/usage-receipt/issues/new?template=adapter.yml) and bug reports are free. For a custom local parser and regression test, paste the draft into the [public estimate form](https://github.com/wlgljh/usage-receipt/issues/new?template=brief.yml) and edit the invented fields. Small single-format adaptations start at CNY 39, with AI assistance. An inquiry carries no obligation. Agree on scope, tests, cost and timing before ordering. Do not post real logs, keys, contact details or payment information.
 
 MIT · Built with Codex. See [LICENSE](LICENSE).

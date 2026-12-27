@@ -1,0 +1,88 @@
+      <section id="brief" hidden aria-labelledby="briefTitle">
+        <div class="briefHead">
+          <a class="briefBack" id="briefBack" href="#zh" data-t="briefBack">← 返回复算</a>
+          <span class="local" data-t="briefLocal"></span>
+        </div>
+        <div class="heading">
+          <div>
+            <h1 id="briefTitle" tabindex="-1" data-t="briefTitle">三行记录该算多少？</h1>
+            <p data-t="briefIntro"></p>
+          </div>
+        </div>
+        <div class="layout">
+          <section class="paper briefOptions" aria-labelledby="pickHead">
+            <h2 id="pickHead"><span class="step">01</span><span data-t="pickHead"></span></h2>
+            <fieldset>
+              <legend data-t="types"></legend>
+              <div class="togglePair">
+                <label><input type="radio" id="bCsv" name="bFile" autocomplete="off" checked /><span>CSV</span></label>
+                <label><input type="radio" id="bJson" name="bFile" autocomplete="off" /><span>JSONL</span></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend data-t="basisHead"></legend>
+              <div class="togglePair">
+                <label><input type="radio" id="bTotal" name="bBasis" autocomplete="off" checked /><span data-t="inRead"></span></label>
+                <label><input type="radio" id="bFresh" name="bBasis" autocomplete="off" /><span data-t="outRead"></span></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend data-t="idHead"></legend>
+              <div class="togglePair">
+                <label><input type="radio" id="bDedup" name="bRepeat" autocomplete="off" checked /><span data-t="oneRef"></span></label>
+                <label><input type="radio" id="bEach" name="bRepeat" autocomplete="off" /><span data-t="eachRef"></span></label>
+              </div>
+            </fieldset>
+            <button type="button" id="bJump" aria-controls="bResultHead"></button>
+            <div class="sampleCaption">
+              <strong id="bFileName"></strong>
+              <button type="button" class="under" id="getOriginal" data-t="bSave"></button>
+            </div>
+            <pre id="bRaw" tabindex="0" aria-labelledby="bFileName"></pre>
+            <p class="briefSmall" id="bMap"></p>
+          </section>
+          <section class="briefResult" aria-labelledby="bResultHead">
+            <h2 id="bResultHead" tabindex="-1"><span class="step">02</span><span data-t="bResultHead"></span></h2>
+            <div class="briefTotal"><strong id="bGrand"></strong><span>Tokens</span></div>
+            <p id="bApplied"></p>
+            <div class="bMeter" aria-hidden="true"><i id="meterInput"></i><i id="meterRead"></i><i id="meterOutput"></i></div>
+            <dl>
+              <div><dt><i></i><span data-t="bInputName"></span></dt><dd id="bInputCount"></dd></div>
+              <div><dt><i></i><span data-t="bReadName"></span></dt><dd id="bReadCount"></dd></div>
+              <div><dt><i></i><span data-t="bOutputName"></span></dt><dd id="bOutputCount"></dd></div>
+            </dl>
+            <p id="bWhy"></p>
+            <div class="bDownload">
+              <button type="button" id="getStandard" data-t="bCsvSave"></button>
+              <a id="bVerify" target="_blank" rel="noopener noreferrer" data-t="bVerify"></a>
+              <p id="bReplay"></p>
+            </div>
+            <span class="sr" id="bAnnounce" role="status" aria-atomic="true"></span>
+          </section>
+        </div>
+        <section class="paper briefOffer" aria-labelledby="briefOfferHead">
+          <div class="briefSplit">
+            <div>
+              <h2 id="briefOfferHead"><span class="step">03</span><span data-t="briefOfferHead"></span></h2>
+              <p data-t="bOffer"></p>
+              <div class="briefActions">
+                <button type="button" class="bPrimary" id="copyBrief" data-t="bCopy"></button>
+                <button type="button" class="quiet" id="getBrief" data-t="bFile"></button>
+              </div>
+              <p role="status" aria-atomic="true" id="bFeedback" hidden></p>
+            </div>
+            <div class="bSend">
+              <h3 data-t="bAsk"></h3>
+              <p data-t="bFee"></p>
+              <a id="draftLink" href="https://github.com/wlgljh/usage-receipt/issues/new?template=brief.yml"
+                target="_blank" rel="noopener noreferrer" data-t="bLink"></a>
+              <p class="briefSmall" data-t="bSafety"></p>
+            </div>
+          </div>
+          <details id="briefPreview">
+            <summary data-t="bPeek"></summary>
+            <label for="bDraft" class="sr" data-t="bText"></label>
+            <textarea id="bDraft" autocomplete="off" autocapitalize="off" spellcheck="false" readonly rows="13"></textarea>
+          </details>
+        </section>
+      </section>
