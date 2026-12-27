@@ -77,6 +77,7 @@
               <option value="2" data-t="s2">示例 · OpenAI 缓存写入</option>
               <option value="3" data-t="s3">示例 · 分组价格快照</option>
               <option value="4" data-t="s4">示例 · CSV 表格</option>
+              <option value="5" data-t="s5">示例 · 未报告缓存读取</option>
             </select>
             <button id="open" class="quiet">
               <svg
@@ -104,7 +105,7 @@
             autocorrect="off"
             wrap="soft"
             aria-describedby="limits inputError"
-            placeholder='{"input_tokens":1200,"output_tokens":280}'
+            placeholder='{"prompt_tokens":1200,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens":280}'
           ></textarea>
           <div id="limits" class="hint" data-t="limits">最多 4 MiB、2 万条。请勿粘贴密钥或对话。</div>
           <label id="anon" class="check" hidden
@@ -159,6 +160,25 @@
             <p data-t="formatPrivacy"></p>
           </details>
           <div class="parse" id="summary"></div>
+          <section id="missingPanel" aria-labelledby="missingLabel" hidden>
+            <strong id="missingLabel"></strong>
+            <p id="missingHint"></p>
+            <label id="basisConsent" class="check" hidden>
+              <input type="checkbox" id="inclusive" />
+              <span data-t="basisConsent"></span>
+            </label>
+            <label id="totalLabel" for="readTotal" data-t="readTotal"></label>
+            <div class="readingField">
+              <input id="readTotal" aria-describedby="missingHint missingError"
+                autocomplete="off" inputmode="numeric" />
+              <button id="resetReading" type="button" data-t="resetReading" hidden></button>
+            </div>
+            <p class="err" id="missingError" hidden></p>
+            <div id="readingShortcuts">
+              <button id="lowReading" type="button"></button>
+              <button id="highReading" type="button"></button>
+            </div>
+          </section>
           <div class="repeat">
             <label for="repeat" data-t="repeat">按整批用量重复</label>
             <div>
@@ -183,11 +203,18 @@
           <div id="ready">
             <div class="delta" id="delta" dir="ltr"></div>
             <p id="savings"></p>
+            <button type="button" hidden id="backToRange" data-t="backToRange"></button>
             <div id="chart" aria-hidden="true"></div>
             <div class="legend" id="legend" aria-hidden="true"></div>
             <button id="cacheLink" type="button" data-t="cacheLink" hidden>
               试算缓存命中减少的影响
             </button>
+          </div>
+          <div id="windowResult" hidden>
+            <h3 id="windowTitle" tabindex="-1"></h3>
+            <p id="windowHint"></p>
+            <div id="windowBands"></div>
+            <div id="windowBills"></div>
           </div>
           <p hidden id="hold"></p>
           <div class="ticketFoot">
@@ -219,6 +246,7 @@
         </p>
         <p id="pricingNote"></p>
         <div id="table">
+          <p class="hint" id="windowTableHint" data-t="windowTableHint" hidden></p>
           <div class="line cols" aria-hidden="true">
             <span data-t="bucket">计费项</span><span>Tokens</span> <span data-t="rateA">A 单价</span
             ><span data-t="costA">A 小计</span> <span data-t="rateB">B 单价</span
@@ -270,6 +298,10 @@
       <section id="method" class="paper method">
         <h2 data-t="how">算法说明</h2>
         <details>
+          <summary data-t="qMissing"></summary>
+          <p data-t="aMissing"></p>
+        </details>
+        <details>
           <summary data-t="q1">缓存命中会再算一次输入吗？</summary>
           <p data-t="a1"></p>
         </details>
@@ -304,7 +336,7 @@
       <p class="sr" role="status" id="announce" aria-atomic="true"></p>
     </main>
     <footer class="shell">
-      <span>Usage Receipt · v1.2</span>
+      <span>Usage Receipt · v2.0</span>
       <div class="refs">
         <a href="https://github.com/wlgljh/usage-receipt" rel="noreferrer">GitHub</a
         ><a

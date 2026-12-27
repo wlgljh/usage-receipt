@@ -61,7 +61,7 @@ test('integer break-even counts match an independent exhaustive search in both d
 });
 
 test('cache retention handles zero reads, explicit free rates and missing input rates', () => {
-  assert.equal(retention(load(usage), prices.A, prices.B, 1, 50), null);
+  assert.equal(retention(load({ ...usage, cache_read_input_tokens: 0 }), prices.A, prices.B, 1, 50), null);
   const r = load({ input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 13 });
   const free = { read: 0 };
   eq(() => retention(r, free, free, 1, 90), 'unpriced');
@@ -152,7 +152,7 @@ test('Chat Completions and compatible counters agree', () => {
   eq(() => load({ ...base, prompt_cache_miss_tokens: 10 }), 'total', 1);
 });
 test('never assume a cache lifetime, require a price even for one token', () => {
-  const result = load({ ...usage, cache_creation_input_tokens: 333 });
+  const result = load({ ...usage, cache_read_input_tokens: 0, cache_creation_input_tokens: 333 });
   assert.equal(result.counts.writeOther, 333n);
   eq(() => quote(result, prices.A), 'unpriced', 0);
   assert.equal(quote(result, { ...prices.A, writeOther: 0 }).usd, '0.000058');
@@ -231,17 +231,18 @@ const bad = [
 ];
 for (const [label, input, code] of bad) test('reject ' + label, () => eq(() => load(input), code));
 test('handle zero and exact fractional amounts', () => {
+  const known = (row) => load({ ...row, cache_read_input_tokens: 0 });
   assert.equal(
-    quote(load({ input_tokens: 1, output_tokens: 0 }), { input: '0.000000001' }).usd,
+    quote(known({ input_tokens: 1, output_tokens: 0 }), { input: '0.000000001' }).usd,
     '0.000000000000001',
   );
-  assert.equal(quote(load({ input_tokens: 0, output_tokens: 0 }), {}).usd, '0');
-  assert.equal(quote(load(usage), { input: '0', output: '0' }).usd, '0');
+  assert.equal(quote(known({ input_tokens: 0, output_tokens: 0 }), {}).usd, '0');
+  assert.equal(quote(known(usage), { input: '0', output: '0' }).usd, '0');
   assert.equal(
-    quote(load({ input_tokens: Number.MAX_SAFE_INTEGER, output_tokens: 0 }), { input: 2 }, 1000000).usd,
+    quote(known({ input_tokens: Number.MAX_SAFE_INTEGER, output_tokens: 0 }), { input: 2 }, 1000000).usd,
     '18014398509481982',
   );
-  const r = load(usage);
+  const r = known(usage);
   for (const rate of ['1e6', '-1', '1,200', '0.0000000001', {}, 'NaN', '1a', '14.', '10000000'])
     eq(() => quote(r, { input: rate }), 'rate');
   for (const repeat of [0, 2.5, -4, 1000001, '2', NaN]) eq(() => quote(r, prices.A, repeat), 'repeat');

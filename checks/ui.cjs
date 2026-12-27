@@ -109,7 +109,7 @@ test('manual import is not priced silently with sample rates', () => {
   const sample = {
     id: '<img src=x>',
     model: '<script>',
-    usage: { input_tokens: 1000, output_tokens: 0 },
+    usage: { input_tokens: 1000, output_tokens: 0, cache_read_input_tokens: 0 },
   };
   change('data', JSON.stringify(sample));
   assert.equal(el('A-input').value, '');
@@ -174,7 +174,9 @@ test('both suggested formats parse to the same fresh, cached and output counts',
 });
 test('anonymous rows are gated and new paste needs confirmation again', () => {
   const { el, change } = fixture('en');
-  const input = JSON.stringify(Array(2).fill({ input_tokens: 5, output_tokens: 0 }));
+  const input = JSON.stringify(
+    Array(2).fill({ input_tokens: 5, output_tokens: 0, cache_read_input_tokens: 0 }),
+  );
   change('data', input);
   assert.ok(!el('anon').hidden);
   el('distinct').click();
@@ -189,14 +191,15 @@ test('anonymous rows are gated and new paste needs confirmation again', () => {
 });
 test('zero workload and free token prices do not cause infinite percentages', () => {
   const { el, change } = fixture('en');
-  change('data', JSON.stringify({ input_tokens: 0, output_tokens: 0 }));
+  change('data', JSON.stringify({ input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0 }));
   assert.equal(el('delta').textContent, '$0.00');
   assert.match(el('savings').textContent, /same/);
 });
 test('editing one sample rate cannot carry other fictional rates into the user batch', () => {
   const { el, change } = fixture('zh');
   change('A-read', '8');
-  const input = (model) => JSON.stringify({ model, input_tokens: 5, output_tokens: 0 });
+  const input = (model) =>
+    JSON.stringify({ model, input_tokens: 5, output_tokens: 0, cache_read_input_tokens: 0 });
   change('data', input('alpha'));
   assert.ok(el('download').disabled);
   for (const id of ['A-read', 'A-input', 'B-read', 'B-input']) assert.equal(el(id).value, '');
@@ -399,6 +402,221 @@ test('table links start in the requested language and accept no input in the URL
   const { el, win } = fixture('en/csv/private-marker');
   assert.equal(el('samples').value, '0');
   assert.doesNotMatch(el('data').value, /private-marker/);
+  win.close();
+});
+test('switching ranges works at either side of the tie and remains keyboard reachable', () => {
+  for (const lang of ['en', 'zh']) {
+    const { d, el, win, change } = fixture(lang + '/missing');
+    assert.equal(el('samples').value, '5');
+    assert.ok(!el('missingPanel').hidden && !el('windowResult').hidden);
+    assert.ok(el('ready').hidden && el('cacheScenario').hidden && el('basisConsent').hidden);
+    assert.match(el('missingLabel').textContent, /3/);
+    assert.match(el('windowTitle').textContent, /9,000/);
+    assert.equal(el('n-input').textContent, '10,000,000 → 6,000,000');
+    assert.equal(el('n-read').textContent, '6,000,000 → 10,000,000');
+    assert.equal(el('tokens').textContent, '17,900,000');
+    assert.equal(el('m-A-input').textContent, '$20.00 → $12.00');
+    assert.equal(el('m-B-read').textContent, '$0.60 → $1.00');
+    assert.equal(el('sumA').textContent, 'A  $37.60 → $31.20');
+    assert.equal(el('sumB').textContent, 'B  $39.25 → $30.65');
+    assert.equal(el('windowBands').children.length, 3);
+    for (const [i, delta] of ['+$0.00055', '$0.00', '−$0.00055'].entries()) {
+      const button = el('windowBands').children[i];
+      assert.equal(button.tagName, 'BUTTON');
+      assert.match(button.getAttribute('aria-label'), /8,999|9,00[01]/);
+      button.click();
+      assert.equal(d.activeElement.id, 'backToRange');
+      assert.equal(el('readTotal').value, String(8999 + i));
+      assert.equal(el('delta').textContent, delta);
+      assert.ok(el('windowResult').hidden && !el('ready').hidden);
+      assert.equal(el('windowBands').textContent, '');
+      assert.ok(!el('cacheScenario').hidden);
+      assert.equal(el('keep').value, '100');
+      assert.match(el('project').textContent, lang === 'zh' ? /假设/ : /Assuming/);
+      change('keep', '35');
+      el('backToRange').click();
+      assert.equal(d.activeElement.id, 'windowTitle');
+      assert.ok(el('cacheScenario').hidden && el('ready').hidden && !el('windowResult').hidden);
+      assert.equal(el('cacheAmounts').textContent + el('delta').textContent, '');
+    }
+    el('flip').click();
+    assert.match(el('windowBands').children[0].textContent, /B/);
+    assert.match(el('windowBands').children[2].textContent, /A/);
+    el('highReading').click();
+    assert.equal(el('readTotal').value, '10000');
+    assert.equal(el('sumB').textContent, 'B  $31.20');
+    el('language').click();
+    change('repeat', '10');
+    assert.equal(el('readTotal').value, '10000');
+    assert.equal(el('n-read').textContent, '100,000');
+    el('lowReading').click();
+    assert.equal(el('readTotal').value, '6000');
+    el('resetReading').click();
+    assert.equal(el('readTotal').value, '');
+    assert.equal(d.activeElement.id, 'readTotal');
+    assert.ok(!el('windowResult').hidden);
+    win.close();
+  }
+});
+
+test('invalid or unsupported states clear the old receipt and disable downloads', () => {
+  const { el, win, change } = fixture('zh/missing');
+  for (const bad of ['5999', '10001', '-3', '1e4', '0.5', '08', '6,000', 'untrusted-marker']) {
+    change('readTotal', bad);
+    assert.ok(el('download').disabled);
+    assert.ok(el('windowResult').hidden && el('ready').hidden && el('cacheScenario').hidden);
+    assert.match(el('missingError').textContent, /6,000–10,000/);
+    assert.doesNotMatch(el('announce').textContent, /untrusted-marker/);
+    assert.equal(el('readTotal').getAttribute('aria-invalid'), 'true');
+    assert.equal(el('sumB').textContent, 'B  —');
+    assert.equal(el('windowBills').textContent, '');
+  }
+  change('readTotal', '');
+  assert.ok(!el('download').disabled && el('missingError').hidden);
+  for (const [field, value] of [
+    ['B-read', '0.1'],
+    ['A-input', '2'],
+    ['repeat', '1000'],
+  ]) {
+    change(field, '');
+    assert.ok(el('windowResult').hidden && el('download').disabled);
+    assert.equal(el(field).getAttribute('aria-invalid'), 'true');
+    change(field, value);
+    assert.ok(!el('windowResult').hidden && !el('download').disabled);
+  }
+  el('highReading').click();
+  change('samples', '4', 'change');
+  assert.equal(el('readTotal').value, '');
+  assert.equal(el('delta').textContent, '−$4.10');
+  assert.ok(el('missingPanel').hidden && el('windowTableHint').hidden);
+  change('samples', '5', 'change');
+  change('data', 'not a receipt');
+  assert.ok(el('missingPanel').hidden && el('download').disabled);
+  assert.equal(el('missingLabel').textContent + el('windowTitle').textContent, '');
+  el('clear').click();
+  assert.equal(el('windowBands').childElementCount, 0);
+  win.close();
+});
+
+test('bare input is never capped until confirmed and a new batch forgets that decision', () => {
+  const { el, win, change } = fixture('en');
+  const row = { input_tokens: 20, output_tokens: 0 };
+  change('data', JSON.stringify(row));
+  assert.ok(!el('basisConsent').hidden && !el('inclusive').checked);
+  assert.ok(el('highReading').hidden && el('download').disabled);
+  assert.match(el('hold').textContent, /input_tokens/);
+  change('readTotal', '4');
+  assert.ok(!el('missingError').hidden);
+  el('inclusive').click();
+  assert.equal(el('readTotal').value, '');
+  for (const side of ['A', 'B']) {
+    change(side + '-input', '2');
+    change(side + '-read', '1');
+  }
+  assert.match(el('windowTitle').textContent, /Equal cost/);
+  assert.match(el('project').textContent, /Assuming/);
+  el('highReading').click();
+  assert.equal(el('readTotal').value, '20');
+  assert.equal(el('n-input').textContent, '0');
+  el('language').click();
+  assert.ok(el('inclusive').checked);
+  assert.match(el('project').textContent, /假设输入/);
+  change('data', JSON.stringify({ ...row, type: 'message' }));
+  assert.ok(!el('inclusive').checked && el('basisConsent').hidden);
+  assert.ok(el('download').disabled && el('highReading').hidden);
+  assert.match(el('missingHint').textContent, /cache_read_input_tokens/);
+  el('lowReading').click();
+  assert.equal(el('readTotal').value, '0');
+  assert.equal(el('n-input').textContent, '20');
+  assert.ok(!el('download').disabled && el('cacheScenario').hidden);
+  change('data', JSON.stringify([row, row]));
+  assert.ok(el('missingPanel').hidden);
+  el('distinct').click();
+  el('inclusive').click();
+  el('highReading').click();
+  assert.equal(el('readTotal').value, '40');
+  el('distinct').click();
+  assert.equal(el('readTotal').value, '');
+  assert.ok(el('download').disabled && !el('inclusive').checked);
+  win.close();
+});
+
+test('conditional reports export assumptions without identifiers or contents', async () => {
+  const { el, win, change } = fixture('en/missing');
+  let saved;
+  win.URL.createObjectURL = (blob) => {
+    saved = blob;
+    return 'blob:local';
+  };
+  win.URL.revokeObjectURL = () => {};
+  win.HTMLAnchorElement.prototype.click = () => {};
+  const download = async () => {
+    saved = null;
+    el('download').click();
+    assert.ok(saved);
+    const txt = await new Promise((resolve, reject) => {
+      const fr = new win.FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.onerror = () => reject(fr.error);
+      fr.readAsText(saved);
+    });
+    assert.doesNotMatch(txt, /private-|prompt_tokens|"first"|\\.jsonl/);
+    return JSON.parse(txt);
+  };
+  const demo = await download();
+  assert.equal(demo.format, 'usage-cache-window/1');
+  assert.equal(demo.exampleUsage, true);
+  assert.equal(demo.bands[1].from, '9000');
+  change(
+    'data',
+    JSON.stringify({
+      id: 'private-id',
+      model: 'private-name',
+      note: 'private-data',
+      input_tokens: 60,
+      output_tokens: 0,
+    }),
+  );
+  el('inclusive').click();
+  for (const side of ['A', 'B']) {
+    change(side + '-input', '1.5');
+    change(side + '-read', '0.01');
+  }
+  const bounded = await download();
+  assert.equal(bounded.low.cacheAssumption.assumedInclusive, true);
+  assert.equal(bounded.high.cacheAssumption.totalPerBatch, '60');
+  assert.equal(bounded.exampleUsage, false);
+  assert.equal(bounded.cacheScenario, undefined);
+  assert.equal(bounded.rateSource, 'manual');
+  change('readTotal', '30');
+  change('keep', '50');
+  const conditional = await download();
+  assert.equal(conditional.format, 'usage-receipt/1');
+  assert.equal(conditional.cacheAssumption.totalPerBatch, '30');
+  assert.equal(conditional.cacheScenario.retainedReadTokens, '15');
+  assert.equal(conditional.bands, undefined);
+  change('readTotal', '61');
+  assert.ok(el('download').disabled);
+  saved = null;
+  el('download').dispatchEvent(new win.Event('click'));
+  assert.equal(saved, null);
+  win.close();
+});
+test('print prices use billed rates from either endpoint and omit unvalidated values', () => {
+  const { el, win, change } = fixture('zh/missing');
+  change('data', JSON.stringify({ prompt_tokens: 2, completion_tokens: 0 }));
+  for (const side of ['A', 'B']) {
+    change(side + '-input', '9999999.999999999');
+    change(side + '-read', '0.000000001');
+    change(side + '-output', 'unused-marker');
+  }
+  assert.equal(el('p-A-input').textContent, '9999999.999999999');
+  assert.equal(el('p-B-read').textContent, '0.000000001');
+  assert.equal(el('p-B-output').textContent, '—');
+  el('highReading').click();
+  assert.equal(el('p-A-input').textContent, '—');
+  change('B-read', 'invalid-marker');
+  assert.equal(el('p-B-read').textContent, '—');
   win.close();
 });
 test('no uncaught script exceptions', () => assert.deepEqual(failures, []));

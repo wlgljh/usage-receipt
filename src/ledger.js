@@ -200,7 +200,8 @@ const Receipt = (() => {
       throw new Validation(code, row, field);
     };
     if (!object(value)) fail('record');
-    if (value.type === 'response.completed') {
+    const completed = value.type === 'response.completed';
+    if (completed) {
       if (!object(value.response)) fail('record', 'response');
       value = value.response;
     }
@@ -255,9 +256,10 @@ const Receipt = (() => {
     const v = zeroes();
     const chat = own(usage, 'prompt_tokens') || own(usage, 'completion_tokens');
     const responses = own(usage, 'input_tokens') || own(usage, 'output_tokens');
-    const anthropic = ['cache_creation_input_tokens', 'cache_read_input_tokens', 'cache_creation'].some((k) =>
-      own(usage, k),
-    );
+    const anthropic =
+      value.type === 'message' ||
+      ['cache_creation_input_tokens', 'cache_read_input_tokens', 'cache_creation'].some((k) => own(usage, k));
+    let gap;
     if ((chat && (responses || anthropic)) || (anthropic && own(usage, 'input_tokens_details')))
       fail('ambiguous');
     if (!chat && !responses) fail('record', 'usage');
@@ -280,8 +282,18 @@ const Receipt = (() => {
     const input = count(usage, chat ? 'prompt_tokens' : 'input_tokens', true);
     v.output = count(usage, chat ? 'completion_tokens' : 'output_tokens', true);
     if (anthropic) {
+      if (
+        own(usage, 'prompt_cache_hit_tokens') ||
+        own(usage, 'prompt_cache_miss_tokens') ||
+        own(usage, 'prompt_tokens_details') ||
+        completed ||
+        value.object === 'response' ||
+        value.type === 'response'
+      )
+        fail('ambiguous');
       v.input = input;
-      v.read = count(usage, 'cache_read_input_tokens');
+      if (usage.cache_read_input_tokens == null) gap = 'separate';
+      else v.read = count(usage, 'cache_read_input_tokens');
       writes(
         usage,
         'cache_creation_input_tokens',
@@ -298,11 +310,20 @@ const Receipt = (() => {
         fail('ambiguous');
       for (const part of [detail, out]) unpriced(part, ['audio_tokens', 'image_tokens', 'video_tokens']);
       if (count(out, 'reasoning_tokens') > v.output) fail('total', 'reasoning_tokens');
-      v.read = count(detail, 'cached_tokens');
-      if (own(usage, 'prompt_cache_hit_tokens')) {
+      let known = detail.cached_tokens != null;
+      if (known) v.read = count(detail, 'cached_tokens');
+      if (usage.prompt_cache_hit_tokens != null) {
         const hits = count(usage, 'prompt_cache_hit_tokens');
-        if (own(detail, 'cached_tokens') && hits !== v.read) fail('total', 'prompt_cache_hit_tokens');
+        if (known && hits !== v.read) fail('total', 'prompt_cache_hit_tokens');
         v.read = hits;
+        known = true;
+      }
+      // For compatible hit/miss counters, hits + misses must equal the entire input.
+      if (usage.prompt_cache_miss_tokens != null) {
+        const misses = count(usage, 'prompt_cache_miss_tokens');
+        if (misses > input || (known && misses + v.read !== input)) fail('total', 'prompt_cache_miss_tokens');
+        v.read = input - misses;
+        known = true;
       }
       const written = writes(
         detail,
@@ -315,21 +336,27 @@ const Receipt = (() => {
       );
       if (v.read + written > input) fail('overflow');
       v.input = input - v.read - written;
-      if (
-        own(usage, 'prompt_cache_miss_tokens') &&
-        count(usage, 'prompt_cache_miss_tokens') !== input - v.read
-      )
-        fail('total', 'prompt_cache_miss_tokens');
+      if (!known) {
+        const inclusive =
+          chat ||
+          completed ||
+          own(usage, 'input_tokens_details') ||
+          value.type === 'response' ||
+          value.object === 'response';
+        if (!inclusive) gap = 'unspecified';
+        else if (v.input !== 0n) gap = 'inclusive';
+      }
       if (own(usage, 'total_tokens') && count(usage, 'total_tokens') !== input + v.output)
         fail('total', 'total_tokens');
     }
-    return { id, model, v };
+    return { id, model, v, gap };
   }
 
   function audit(text, { distinct = false } = {}) {
     const records = readRecords(text);
     const seen = new Map();
     const counts = zeroes();
+    const missing = { rows: 0, first: [], capacity: 0n, separate: 0, unspecified: 0 };
     let model,
       missingIds = 0,
       duplicates = 0,
@@ -344,16 +371,29 @@ const Receipt = (() => {
       } else {
         const before = seen.get(item.id);
         if (before) {
-          if (keys.some((k) => before[k] !== item.v[k])) throw new Validation('conflict', row);
+          if (item.gap !== before.gap || keys.some((k) => before.v[k] !== item.v[k]))
+            throw new Validation('conflict', row);
           duplicates++;
           continue;
         }
-        seen.set(item.id, item.v);
+        seen.set(item.id, { gap: item.gap, v: item.v });
+      }
+      if (item.gap) {
+        missing.rows++;
+        if (missing.first.length < 3) missing.first.push(row);
+        if (item.gap === 'separate') missing.separate++;
+        else missing.capacity += item.v.input;
+        if (item.gap === 'unspecified') missing.unspecified++;
       }
       for (const k of keys) counts[k] += item.v[k];
       requests++;
     }
     const out = { counts, model, requests, missingIds, duplicates, rows: records.length };
+    // Withhold the unsplit pool from both billable buckets until a reading is supplied.
+    if (missing.rows) {
+      counts.input -= missing.capacity;
+      out.missing = missing;
+    }
     if (records[0].basis) {
       out.tableBasis = records[0].basis;
       out.checkedTotals = records[0].hasTotal;
@@ -377,6 +417,7 @@ const Receipt = (() => {
     return sign + s.slice(0, -15) + (digits ? '.' + digits : '');
   }
   function quote(result, rates, repeat = 1) {
+    if (result.missing) throw new Validation('missingReads', result.missing.first[0]);
     if (!object(rates)) throw new Validation('rates');
     if (!Number.isSafeInteger(repeat) || repeat < 1 || repeat > 1000000) throw new Validation('repeat');
     let total = 0n;
@@ -411,6 +452,81 @@ const Receipt = (() => {
       A,
       B,
       differenceBminusA: amount(units(B) - units(A)),
+      ...(result.cacheAssumption ? { cacheAssumption: result.cacheAssumption } : {}),
+    };
+  }
+  function readLimits(result, inclusive = false) {
+    const m = result.missing;
+    if (!m) return null;
+    const minimum = result.counts.read;
+    const basis = m.separate ? 'separate' : m.unspecified ? 'unspecified' : 'inclusive';
+    const bounded = !m.separate && (!m.unspecified || inclusive === true);
+    return { minimum, maximum: bounded ? minimum + m.capacity : null, basis };
+  }
+  function setReadTotal(result, value, inclusive = false) {
+    const m = result.missing;
+    const lim = readLimits(result, inclusive);
+    if (!m || typeof value !== 'string' || !/^(0|[1-9][0-9]{0,20})$/.test(value))
+      throw new Validation('readTotal');
+    const total = BigInt(value);
+    if (total < lim.minimum || (lim.maximum !== null && total > lim.maximum))
+      throw new Validation('readTotal');
+    const extra = total - lim.minimum;
+    // Outside an inclusive basis the input does not cap cache reads. Do not infer
+    // an allocation across different bases. Zero extra reads is safe on either.
+    if (extra && lim.maximum === null) throw new Validation('readBasis', m.first[0]);
+    const { missing, ...rest } = result;
+    return {
+      ...rest,
+      counts: { ...result.counts, input: result.counts.input + missing.capacity - extra, read: total },
+      cacheAssumption: {
+        missingRows: missing.rows,
+        reportedPerBatch: String(lim.minimum),
+        totalPerBatch: value,
+        basis: lim.basis,
+        assumedInclusive: lim.basis === 'unspecified' && inclusive === true,
+      },
+    };
+  }
+
+  // Delta is affine on integer read counts. Price A and B at the SAME count:
+  // the cheapest A and most expensive B can be mutually exclusive.
+  function readWindow(result, a, b, repeat = 1, inclusive = false) {
+    const lim = readLimits(result, inclusive);
+    if (!lim || lim.maximum === null) throw new Validation('readBasis', result.missing?.first[0]);
+    const { minimum, maximum } = lim;
+    const at = (x) => compare(setReadTotal(result, String(x), inclusive), a, b, repeat);
+    const low = at(minimum),
+      high = at(maximum);
+    const difference = (r) => units(r.B) - units(r.A);
+    const left = difference(low),
+      right = difference(high);
+    const bands = [];
+    const outcome = (d) => (d === 0n ? 'equal' : d > 0n ? 'A' : 'B');
+    function band(start, end, cheaper) {
+      if (start <= end) bands.push({ from: String(start), through: String(end), cheaper });
+    }
+    if (outcome(left) === outcome(right)) band(minimum, maximum, outcome(left));
+    else {
+      const abs = (n) => (n < 0n ? -n : n);
+      const step = abs(right - left) / (maximum - minimum);
+      const distance = abs(left);
+      const boundary = minimum + distance / step;
+      const tie = distance % step === 0n;
+      band(minimum, boundary - (tie ? 1n : 0n), outcome(left));
+      if (tie) band(boundary, boundary, 'equal');
+      band(boundary + 1n, maximum, outcome(right));
+    }
+    return {
+      format: 'usage-cache-window/1',
+      repeat,
+      low,
+      high,
+      bands,
+      differenceBminusA: {
+        minimum: amount(left < right ? left : right),
+        maximum: amount(left > right ? left : right),
+      },
     };
   }
   // A is fixed. In B, every lost cache read is billed once as fresh input.
@@ -457,6 +573,9 @@ const Receipt = (() => {
   return Object.freeze({
     keys,
     audit,
+    readLimits,
+    setReadTotal,
+    readWindow,
     quote,
     compare,
     retention,

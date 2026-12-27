@@ -17,6 +17,22 @@
 
 B 在普通输入和输出上多算 4.90 美元，在缓存读取上省了 9 美元。把缓存命中当作普通输入再加收一次，A 会额外多出 60 美元。
 
+## 有一条没报缓存，哪家便宜？
+
+打开[读数缺失示例](https://wlgljh.github.io/usage-receipt/#zh/missing)。[三条虚构回执](examples/missing.jsonl)中，第一条报告缓存读取 6,000 个，第二条明确为零，第三条只给出输入 4,000 个。整批读取可能在 6,000 到 10,000 之间。直接把第三条当作零，可能会选错。
+
+| 每批缓存读取量 | 重复 1,000 次的 A 总价 | 重复 1,000 次的 B 总价 | 哪家便宜 |
+| ---: | ---: | ---: | --- |
+| 6,000 | $37.60 | $39.25 | A |
+| 8,999 | $32.80160 | $32.80215 | A |
+| 9,000 | $32.80 | $32.80 | 同价 |
+| 9,001 | $32.79840 | $32.79785 | B |
+| 10,000 | $31.20 | $30.65 | B |
+
+点一行即可试算分界附近的数。也可以填入**去重后、重复前的整批缓存读取量**。例如第三条读了 3,000 个，就填 9,000。导出会注明假设，点“撤销试填”可回到区间。
+
+**从 1.x 升级**时，旧脚本要先检查输出的 `format`。缺失读取量且能确定上限时输出 `usage-cache-window/1`，固定读数仍输出 `usage-receipt/1`。仅有 `input_tokens` 时，请先确认是否含缓存，含缓存才能加 `--inclusive`。另计时需回原始记录补齐 `cache_read_input_tokens`。未上报的写入仍按没有写入处理，实际有写入请补齐。详见[计数规则](FORMAT.md#missing-cache-reads)。
+
 ## 换服务后，缓存少命中一成会怎样？
 
 把第一个示例的滑块调到 90%。原有的 3,000 万个缓存 Token 中，300 万个改按普通输入收费。每百万从 0.10 美元变为 2.25 美元，B 多收 6.45 美元。**原来能省 4.10 美元，现在要多花 2.35 美元。**
@@ -53,7 +69,7 @@ B 在普通输入和输出上多算 4.90 美元，在缓存读取上省了 9 美
 
 [OpenAI 的输入统计](https://developers.openai.com/api/docs/guides/prompt-caching)包含缓存命中和单列的写入。普通输入先扣这两项。[Claude Messages](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)另外报告缓存读取、创建和普通输入。未拆分时长的写入要单独填价。若不能确定有效价格，先按计费条件拆分。遇到重号冲突、用量不平或缺价会停止计算。具体字段和不适用情况见 [FORMAT.md](FORMAT.md)。
 
-第 1、2、3、5 组示例使用虚构价格。第四组使用合成用量与项目关联服务[飞梁 API 的公开报价](https://tokenlynk.online/api/pricing)，取自 2026 年 12 月 26 日的两个分组。美元标记代表站内调用额度，分组能力可能不同。飞梁不向中国大陆境内用户提供服务，其他地区请查看[服务地区说明](https://tokenlynk.online/legal/supported-regions)。本工具离线可用，无需任何服务账号。
+第 1、2、3、5、6 组示例使用虚构价格。第四组使用合成用量与项目关联服务[飞梁 API 的公开报价](https://tokenlynk.online/api/pricing)，取自 2026 年 12 月 26 日的两个分组。美元标记代表站内调用额度，分组能力可能不同。飞梁不向中国大陆境内用户提供服务，其他地区请查看[服务地区说明](https://tokenlynk.online/legal/supported-regions)。本工具离线可用，无需任何服务账号。
 
 ## 自行复验
 
@@ -63,9 +79,11 @@ B 在普通输入和输出上多算 4.90 美元，在缓存读取上省了 9 美
 node receipt.cjs examples/usage.jsonl examples/rates.json 1000
 node receipt.cjs examples/usage.csv examples/rates.json 1000
 node receipt.cjs examples/usage.jsonl examples/rates.json 1000 --retain=90
+node receipt.cjs examples/missing.jsonl examples/ttl-rates.json 1000
+node receipt.cjs examples/missing.jsonl examples/ttl-rates.json 1000 --read-total=9000 --retain=90
 node receipt.cjs examples/mixed-ttl.json examples/ttl-rates.json
 node receipt.cjs examples/writes.json examples/ttl-rates.json
-node --test test/ledger.test.cjs
+node --test test/ledger.test.cjs test/window.test.cjs
 node build.cjs
 ```
 

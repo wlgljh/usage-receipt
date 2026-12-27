@@ -3,9 +3,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const read = (name) => fs.readFileSync(path.join(__dirname, name), 'utf8').trimEnd().replaceAll('\r\n', '\n');
-const examples = ['usage.jsonl', 'mixed-ttl.json', 'writes.json', 'compatible.json', 'usage.csv'].map((s) =>
-  read('examples/' + s),
-);
+const examples = [
+  'usage.jsonl',
+  'mixed-ttl.json',
+  'writes.json',
+  'compatible.json',
+  'usage.csv',
+  'missing.jsonl',
+].map((s) => read('examples/' + s));
 const rates = JSON.parse(read('examples/ttl-rates.json'));
 const snapshot = JSON.parse(read('examples/price-snapshot.json'));
 const data = JSON.stringify({ examples, rates, snapshot }).replaceAll('<', '\\u003c');

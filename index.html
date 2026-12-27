@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-pyQgy1ixGpk8swNEolAwOYOKolxHbcU0RQLSzdNNxGU='; connect-src 'none'"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-ddim5EvHcFxyWJebU75S/Tzx9GT/urn8AolkgtZEqZE='; connect-src 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <meta
@@ -446,6 +446,153 @@ textarea[aria-invalid='true'] {
   min-height: 22px;
   color: var(--blue);
   font-weight: 650;
+}
+#missingPanel {
+  padding: 13px 15px 10px;
+  margin-top: 12px;
+  background: #fff8eb;
+  border: 1px solid #efd4a3;
+  color: #633a15;
+  border-radius: 12px;
+  font-size: 0.86rem;
+}
+#missingLabel {
+  font-size: 0.94rem;
+}
+#missingHint {
+  margin-top: 4px;
+}
+#totalLabel {
+  display: block;
+  margin: 12px 0 5px;
+  font-weight: 640;
+}
+.readingField,
+#readingShortcuts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#readTotal {
+  flex: 1 1 124px;
+  color: var(--ink);
+  font: 600 1rem var(--mono);
+}
+#readTotal::placeholder {
+  color: #5a6579;
+  font-weight: 400;
+  opacity: 1;
+}
+#readingShortcuts button,
+#resetReading {
+  color: var(--blue);
+  border: 1px solid transparent;
+  padding: 6px 8px;
+  font-size: 0.845rem;
+  background: transparent;
+}
+#readingShortcuts button:hover,
+#resetReading:hover {
+  background: white;
+  border-color: var(--blue);
+}
+#readingShortcuts {
+  margin: 3px 0 -4px -7px;
+}
+#windowResult {
+  margin: 8px 0 26px;
+}
+#windowTitle {
+  margin: 0 0 6px;
+  color: var(--mint);
+  font-size: clamp(1.35rem, 2.6vw, 1.94rem);
+  line-height: 1.32;
+  letter-spacing: -0.025em;
+}
+#windowHint,
+#windowBills strong {
+  color: var(--light);
+  font-size: 0.89rem;
+  font-weight: 520;
+}
+#windowBands {
+  display: grid;
+  gap: 10px;
+  margin: 22px 0 30px;
+}
+#windowBands button {
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  background: #ffffff09;
+  border-color: #b1cbf473;
+  color: white;
+  text-align: left;
+}
+#windowBands button:hover,
+#backToRange:hover {
+  border-color: var(--mint);
+  background: #9eefd91a;
+}
+.bandInfo {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: var(--light);
+  font-weight: 520;
+}
+.bandInfo b {
+  color: white;
+  font: 670 1.16rem/1.3 var(--mono);
+  letter-spacing: -0.03em;
+}
+.bandTry {
+  color: var(--mint);
+  font-size: 0.855rem;
+}
+.edgeBill {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) repeat(2, minmax(0, 1fr));
+  align-items: baseline;
+  gap: 4px 9px;
+  margin-top: 11px;
+  color: var(--light);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+.edgeBill b {
+  font: 600 1rem/1.4 var(--mono);
+  color: white;
+  text-align: right;
+}
+#backToRange {
+  margin: 16px 0 0;
+  background: transparent;
+  border-color: #b1cbf473;
+  color: var(--mint);
+}
+#windowTableHint {
+  padding: 0 0 6px;
+  color: #653b17;
+}
+@media (max-width: 420px) {
+  #windowBands button {
+    padding: 11px 12px;
+  }
+  .bandInfo b {
+    font-size: 1.03rem;
+  }
+  .edgeBill {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .edgeBill span {
+    grid-column: span 2;
+  }
+  .edgeBill b {
+    text-align: left;
+  }
 }
 .repeat {
   margin-top: 13px;
@@ -942,6 +1089,7 @@ footer {
   body {
     background: white;
     color: black;
+    font-size: 10pt;
   }
   header,
   footer,
@@ -965,6 +1113,87 @@ footer {
     color: black;
     background: white;
     border: 1px solid #666;
+    padding: 10px 14px;
+  }
+  .heading {
+    display: block;
+    padding: 0 0 12px;
+  }
+  h1 {
+    font-size: 16pt;
+    letter-spacing: normal;
+  }
+  .heading p,
+  .local,
+  .step {
+    display: none;
+  }
+  h2 {
+    font-size: 12pt;
+    white-space: nowrap;
+  }
+  .ticket .sub {
+    min-height: 0;
+    margin: 0;
+  }
+  .ticketFoot {
+    margin: 0;
+    padding-top: 4px;
+  }
+  #windowResult,
+  .detail,
+  #pricingNote,
+  #table,
+  #windowBands,
+  .edgeBill {
+    margin: 6px 0 0;
+  }
+  #windowTitle {
+    font-size: 14pt;
+  }
+  #windowBands {
+    gap: 2px;
+    padding-bottom: 6px;
+  }
+  #pricingNote,
+  .line,
+  .line input,
+  .line .quantity,
+  #sumA,
+  #sumB {
+    font-size: 10pt;
+    padding: 4px 0;
+  }
+  .line {
+    grid-template-columns: 1.28fr 1.24fr 0.85fr 1.1fr 0.85fr 1.1fr;
+    gap: 5px;
+    text-align: right;
+  }
+  .cols {
+    display: grid;
+  }
+  .line input,
+  .line label > span,
+  .cellLabel {
+    display: none;
+  }
+  .line label .printRate {
+    display: block;
+    font: 10pt/1.4 var(--mono);
+    text-align: right;
+    margin: 0;
+    color: black;
+  }
+  .line .priceA,
+  .line .priceB,
+  .money {
+    order: 0;
+  }
+  #sumA {
+    grid-column: 3/5;
+  }
+  #sumB {
+    grid-column: 5/7;
   }
   .ticket * {
     color: black !important;
@@ -975,6 +1204,21 @@ footer {
   }
   .delta {
     font-size: 1.7rem;
+  }
+  #windowBands button {
+    display: block !important;
+    padding: 1px;
+    min-height: 0;
+    background: transparent;
+    border: none;
+  }
+  .bandInfo {
+    display: flex;
+    gap: 12px;
+  }
+  .bandTry,
+  #windowHint {
+    display: none;
   }
 }
     </style>
@@ -1035,6 +1279,7 @@ footer {
               <option value="2" data-t="s2">示例 · OpenAI 缓存写入</option>
               <option value="3" data-t="s3">示例 · 分组价格快照</option>
               <option value="4" data-t="s4">示例 · CSV 表格</option>
+              <option value="5" data-t="s5">示例 · 未报告缓存读取</option>
             </select>
             <button id="open" class="quiet">
               <svg
@@ -1062,7 +1307,7 @@ footer {
             autocorrect="off"
             wrap="soft"
             aria-describedby="limits inputError"
-            placeholder='{"input_tokens":1200,"output_tokens":280}'
+            placeholder='{"prompt_tokens":1200,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens":280}'
           ></textarea>
           <div id="limits" class="hint" data-t="limits">最多 4 MiB、2 万条。请勿粘贴密钥或对话。</div>
           <label id="anon" class="check" hidden
@@ -1117,6 +1362,25 @@ footer {
             <p data-t="formatPrivacy"></p>
           </details>
           <div class="parse" id="summary"></div>
+          <section id="missingPanel" aria-labelledby="missingLabel" hidden>
+            <strong id="missingLabel"></strong>
+            <p id="missingHint"></p>
+            <label id="basisConsent" class="check" hidden>
+              <input type="checkbox" id="inclusive" />
+              <span data-t="basisConsent"></span>
+            </label>
+            <label id="totalLabel" for="readTotal" data-t="readTotal"></label>
+            <div class="readingField">
+              <input id="readTotal" aria-describedby="missingHint missingError"
+                autocomplete="off" inputmode="numeric" />
+              <button id="resetReading" type="button" data-t="resetReading" hidden></button>
+            </div>
+            <p class="err" id="missingError" hidden></p>
+            <div id="readingShortcuts">
+              <button id="lowReading" type="button"></button>
+              <button id="highReading" type="button"></button>
+            </div>
+          </section>
           <div class="repeat">
             <label for="repeat" data-t="repeat">按整批用量重复</label>
             <div>
@@ -1141,11 +1405,18 @@ footer {
           <div id="ready">
             <div class="delta" id="delta" dir="ltr"></div>
             <p id="savings"></p>
+            <button type="button" hidden id="backToRange" data-t="backToRange"></button>
             <div id="chart" aria-hidden="true"></div>
             <div class="legend" id="legend" aria-hidden="true"></div>
             <button id="cacheLink" type="button" data-t="cacheLink" hidden>
               试算缓存命中减少的影响
             </button>
+          </div>
+          <div id="windowResult" hidden>
+            <h3 id="windowTitle" tabindex="-1"></h3>
+            <p id="windowHint"></p>
+            <div id="windowBands"></div>
+            <div id="windowBills"></div>
           </div>
           <p hidden id="hold"></p>
           <div class="ticketFoot">
@@ -1177,6 +1448,7 @@ footer {
         </p>
         <p id="pricingNote"></p>
         <div id="table">
+          <p class="hint" id="windowTableHint" data-t="windowTableHint" hidden></p>
           <div class="line cols" aria-hidden="true">
             <span data-t="bucket">计费项</span><span>Tokens</span> <span data-t="rateA">A 单价</span
             ><span data-t="costA">A 小计</span> <span data-t="rateB">B 单价</span
@@ -1228,6 +1500,10 @@ footer {
       <section id="method" class="paper method">
         <h2 data-t="how">算法说明</h2>
         <details>
+          <summary data-t="qMissing"></summary>
+          <p data-t="aMissing"></p>
+        </details>
+        <details>
           <summary data-t="q1">缓存命中会再算一次输入吗？</summary>
           <p data-t="a1"></p>
         </details>
@@ -1262,7 +1538,7 @@ footer {
       <p class="sr" role="status" id="announce" aria-atomic="true"></p>
     </main>
     <footer class="shell">
-      <span>Usage Receipt · v1.2</span>
+      <span>Usage Receipt · v2.0</span>
       <div class="refs">
         <a href="https://github.com/wlgljh/usage-receipt" rel="noreferrer">GitHub</a
         ><a
@@ -1476,7 +1752,8 @@ const Receipt = (() => {
       throw new Validation(code, row, field);
     };
     if (!object(value)) fail('record');
-    if (value.type === 'response.completed') {
+    const completed = value.type === 'response.completed';
+    if (completed) {
       if (!object(value.response)) fail('record', 'response');
       value = value.response;
     }
@@ -1531,9 +1808,10 @@ const Receipt = (() => {
     const v = zeroes();
     const chat = own(usage, 'prompt_tokens') || own(usage, 'completion_tokens');
     const responses = own(usage, 'input_tokens') || own(usage, 'output_tokens');
-    const anthropic = ['cache_creation_input_tokens', 'cache_read_input_tokens', 'cache_creation'].some((k) =>
-      own(usage, k),
-    );
+    const anthropic =
+      value.type === 'message' ||
+      ['cache_creation_input_tokens', 'cache_read_input_tokens', 'cache_creation'].some((k) => own(usage, k));
+    let gap;
     if ((chat && (responses || anthropic)) || (anthropic && own(usage, 'input_tokens_details')))
       fail('ambiguous');
     if (!chat && !responses) fail('record', 'usage');
@@ -1556,8 +1834,18 @@ const Receipt = (() => {
     const input = count(usage, chat ? 'prompt_tokens' : 'input_tokens', true);
     v.output = count(usage, chat ? 'completion_tokens' : 'output_tokens', true);
     if (anthropic) {
+      if (
+        own(usage, 'prompt_cache_hit_tokens') ||
+        own(usage, 'prompt_cache_miss_tokens') ||
+        own(usage, 'prompt_tokens_details') ||
+        completed ||
+        value.object === 'response' ||
+        value.type === 'response'
+      )
+        fail('ambiguous');
       v.input = input;
-      v.read = count(usage, 'cache_read_input_tokens');
+      if (usage.cache_read_input_tokens == null) gap = 'separate';
+      else v.read = count(usage, 'cache_read_input_tokens');
       writes(
         usage,
         'cache_creation_input_tokens',
@@ -1574,11 +1862,20 @@ const Receipt = (() => {
         fail('ambiguous');
       for (const part of [detail, out]) unpriced(part, ['audio_tokens', 'image_tokens', 'video_tokens']);
       if (count(out, 'reasoning_tokens') > v.output) fail('total', 'reasoning_tokens');
-      v.read = count(detail, 'cached_tokens');
-      if (own(usage, 'prompt_cache_hit_tokens')) {
+      let known = detail.cached_tokens != null;
+      if (known) v.read = count(detail, 'cached_tokens');
+      if (usage.prompt_cache_hit_tokens != null) {
         const hits = count(usage, 'prompt_cache_hit_tokens');
-        if (own(detail, 'cached_tokens') && hits !== v.read) fail('total', 'prompt_cache_hit_tokens');
+        if (known && hits !== v.read) fail('total', 'prompt_cache_hit_tokens');
         v.read = hits;
+        known = true;
+      }
+      // For compatible hit/miss counters, hits + misses must equal the entire input.
+      if (usage.prompt_cache_miss_tokens != null) {
+        const misses = count(usage, 'prompt_cache_miss_tokens');
+        if (misses > input || (known && misses + v.read !== input)) fail('total', 'prompt_cache_miss_tokens');
+        v.read = input - misses;
+        known = true;
       }
       const written = writes(
         detail,
@@ -1591,21 +1888,27 @@ const Receipt = (() => {
       );
       if (v.read + written > input) fail('overflow');
       v.input = input - v.read - written;
-      if (
-        own(usage, 'prompt_cache_miss_tokens') &&
-        count(usage, 'prompt_cache_miss_tokens') !== input - v.read
-      )
-        fail('total', 'prompt_cache_miss_tokens');
+      if (!known) {
+        const inclusive =
+          chat ||
+          completed ||
+          own(usage, 'input_tokens_details') ||
+          value.type === 'response' ||
+          value.object === 'response';
+        if (!inclusive) gap = 'unspecified';
+        else if (v.input !== 0n) gap = 'inclusive';
+      }
       if (own(usage, 'total_tokens') && count(usage, 'total_tokens') !== input + v.output)
         fail('total', 'total_tokens');
     }
-    return { id, model, v };
+    return { id, model, v, gap };
   }
 
   function audit(text, { distinct = false } = {}) {
     const records = readRecords(text);
     const seen = new Map();
     const counts = zeroes();
+    const missing = { rows: 0, first: [], capacity: 0n, separate: 0, unspecified: 0 };
     let model,
       missingIds = 0,
       duplicates = 0,
@@ -1620,16 +1923,29 @@ const Receipt = (() => {
       } else {
         const before = seen.get(item.id);
         if (before) {
-          if (keys.some((k) => before[k] !== item.v[k])) throw new Validation('conflict', row);
+          if (item.gap !== before.gap || keys.some((k) => before.v[k] !== item.v[k]))
+            throw new Validation('conflict', row);
           duplicates++;
           continue;
         }
-        seen.set(item.id, item.v);
+        seen.set(item.id, { gap: item.gap, v: item.v });
+      }
+      if (item.gap) {
+        missing.rows++;
+        if (missing.first.length < 3) missing.first.push(row);
+        if (item.gap === 'separate') missing.separate++;
+        else missing.capacity += item.v.input;
+        if (item.gap === 'unspecified') missing.unspecified++;
       }
       for (const k of keys) counts[k] += item.v[k];
       requests++;
     }
     const out = { counts, model, requests, missingIds, duplicates, rows: records.length };
+    // Withhold the unsplit pool from both billable buckets until a reading is supplied.
+    if (missing.rows) {
+      counts.input -= missing.capacity;
+      out.missing = missing;
+    }
     if (records[0].basis) {
       out.tableBasis = records[0].basis;
       out.checkedTotals = records[0].hasTotal;
@@ -1653,6 +1969,7 @@ const Receipt = (() => {
     return sign + s.slice(0, -15) + (digits ? '.' + digits : '');
   }
   function quote(result, rates, repeat = 1) {
+    if (result.missing) throw new Validation('missingReads', result.missing.first[0]);
     if (!object(rates)) throw new Validation('rates');
     if (!Number.isSafeInteger(repeat) || repeat < 1 || repeat > 1000000) throw new Validation('repeat');
     let total = 0n;
@@ -1687,6 +2004,81 @@ const Receipt = (() => {
       A,
       B,
       differenceBminusA: amount(units(B) - units(A)),
+      ...(result.cacheAssumption ? { cacheAssumption: result.cacheAssumption } : {}),
+    };
+  }
+  function readLimits(result, inclusive = false) {
+    const m = result.missing;
+    if (!m) return null;
+    const minimum = result.counts.read;
+    const basis = m.separate ? 'separate' : m.unspecified ? 'unspecified' : 'inclusive';
+    const bounded = !m.separate && (!m.unspecified || inclusive === true);
+    return { minimum, maximum: bounded ? minimum + m.capacity : null, basis };
+  }
+  function setReadTotal(result, value, inclusive = false) {
+    const m = result.missing;
+    const lim = readLimits(result, inclusive);
+    if (!m || typeof value !== 'string' || !/^(0|[1-9][0-9]{0,20})$/.test(value))
+      throw new Validation('readTotal');
+    const total = BigInt(value);
+    if (total < lim.minimum || (lim.maximum !== null && total > lim.maximum))
+      throw new Validation('readTotal');
+    const extra = total - lim.minimum;
+    // Outside an inclusive basis the input does not cap cache reads. Do not infer
+    // an allocation across different bases. Zero extra reads is safe on either.
+    if (extra && lim.maximum === null) throw new Validation('readBasis', m.first[0]);
+    const { missing, ...rest } = result;
+    return {
+      ...rest,
+      counts: { ...result.counts, input: result.counts.input + missing.capacity - extra, read: total },
+      cacheAssumption: {
+        missingRows: missing.rows,
+        reportedPerBatch: String(lim.minimum),
+        totalPerBatch: value,
+        basis: lim.basis,
+        assumedInclusive: lim.basis === 'unspecified' && inclusive === true,
+      },
+    };
+  }
+
+  // Delta is affine on integer read counts. Price A and B at the SAME count:
+  // the cheapest A and most expensive B can be mutually exclusive.
+  function readWindow(result, a, b, repeat = 1, inclusive = false) {
+    const lim = readLimits(result, inclusive);
+    if (!lim || lim.maximum === null) throw new Validation('readBasis', result.missing?.first[0]);
+    const { minimum, maximum } = lim;
+    const at = (x) => compare(setReadTotal(result, String(x), inclusive), a, b, repeat);
+    const low = at(minimum),
+      high = at(maximum);
+    const difference = (r) => units(r.B) - units(r.A);
+    const left = difference(low),
+      right = difference(high);
+    const bands = [];
+    const outcome = (d) => (d === 0n ? 'equal' : d > 0n ? 'A' : 'B');
+    function band(start, end, cheaper) {
+      if (start <= end) bands.push({ from: String(start), through: String(end), cheaper });
+    }
+    if (outcome(left) === outcome(right)) band(minimum, maximum, outcome(left));
+    else {
+      const abs = (n) => (n < 0n ? -n : n);
+      const step = abs(right - left) / (maximum - minimum);
+      const distance = abs(left);
+      const boundary = minimum + distance / step;
+      const tie = distance % step === 0n;
+      band(minimum, boundary - (tie ? 1n : 0n), outcome(left));
+      if (tie) band(boundary, boundary, 'equal');
+      band(boundary + 1n, maximum, outcome(right));
+    }
+    return {
+      format: 'usage-cache-window/1',
+      repeat,
+      low,
+      high,
+      bands,
+      differenceBminusA: {
+        minimum: amount(left < right ? left : right),
+        maximum: amount(left > right ? left : right),
+      },
     };
   }
   // A is fixed. In B, every lost cache read is billed once as fresh input.
@@ -1733,6 +2125,9 @@ const Receipt = (() => {
   return Object.freeze({
     keys,
     audit,
+    readLimits,
+    setReadTotal,
+    readWindow,
     quote,
     compare,
     retention,
@@ -1744,7 +2139,7 @@ const Receipt = (() => {
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Receipt;
 ;(() => {
-const demo={"examples":["{\"id\":\"test-one\",\"model\":\"example-text\",\"usage\":{\"input_tokens\":20000,\"input_tokens_details\":{\"cached_tokens\":8000},\"output_tokens\":2000,\"total_tokens\":22000}}\n{\"id\":\"test-two\",\"model\":\"example-text\",\"usage\":{\"input_tokens\":24000,\"input_tokens_details\":{\"cached_tokens\":22000},\"output_tokens\":800,\"total_tokens\":24800}}\n{\"id\":\"test-two\",\"model\":\"example-text\",\"usage\":{\"input_tokens\":24000,\"input_tokens_details\":{\"cached_tokens\":22000},\"output_tokens\":800,\"total_tokens\":24800}}","{\n  \"type\":\"message\",\n  \"model\":\"example-messages\",\n  \"usage\":{\n    \"input_tokens\":1000,\n    \"cache_read_input_tokens\":55000,\n    \"cache_creation_input_tokens\":4000,\n    \"cache_creation\":{\"ephemeral_5m_input_tokens\":3000,\"ephemeral_1h_input_tokens\":1000},\n    \"output_tokens\":900\n  }\n}","{\n  \"type\":\"response.completed\",\n  \"response\":{\n    \"id\":\"sample-three\",\n    \"model\":\"example-responses\",\n    \"usage\":{\n      \"input_tokens\":12000,\n      \"input_tokens_details\":{\n        \"cached_tokens\":4000,\n        \"cache_write_tokens\":7000,\n        \"cache_write_tokens_details\":{\"ttl_30m_tokens\":6000,\"ttl_12h_tokens\":1000}\n      },\n      \"output_tokens\":1200\n    }\n  }\n}","{\n  \"model\":\"deepseek-v4.1-flash\",\n  \"usage\":{\n    \"prompt_tokens\":22000,\n    \"prompt_cache_hit_tokens\":15000,\n    \"prompt_cache_miss_tokens\":7000,\n    \"completion_tokens\":1500,\n    \"total_tokens\":23500\n  }\n}","id,model,total_input,cache_read,output,total_tokens\ntest-one,example-text,20000,8000,2000,22000\ntest-two,example-text,24000,22000,800,24800\ntest-two,example-text,24000,22000,800,24800"],"rates":{"A":{"input":"2.00","read":"0.40","output":"8.00","write5m":"2.50","write1h":"4.00","write30m":"2.50","write12h":"5.00"},"B":{"input":"2.25","read":"0.10","output":"8.50","write5m":"2.70","write1h":"4.20","write30m":"2.70","write12h":"5.20"}},"snapshot":{"source":"https://tokenlynk.online/api/pricing","as_of":"2026-12-26T03:56:08Z","price_unit":"per_1m_tokens","model":"deepseek-v4.1-flash","A":{"group":"deepseek稳定","input":"0.2","read":"0.004","output":"0.8"},"B":{"group":"deepseek满血","input":"0.4","read":"0.008","output":"1.6"}}};
+const demo={"examples":["{\"id\":\"test-one\",\"model\":\"example-text\",\"usage\":{\"input_tokens\":20000,\"input_tokens_details\":{\"cached_tokens\":8000},\"output_tokens\":2000,\"total_tokens\":22000}}\n{\"id\":\"test-two\",\"model\":\"example-text\",\"usage\":{\"input_tokens\":24000,\"input_tokens_details\":{\"cached_tokens\":22000},\"output_tokens\":800,\"total_tokens\":24800}}\n{\"id\":\"test-two\",\"model\":\"example-text\",\"usage\":{\"input_tokens\":24000,\"input_tokens_details\":{\"cached_tokens\":22000},\"output_tokens\":800,\"total_tokens\":24800}}","{\n  \"type\":\"message\",\n  \"model\":\"example-messages\",\n  \"usage\":{\n    \"input_tokens\":1000,\n    \"cache_read_input_tokens\":55000,\n    \"cache_creation_input_tokens\":4000,\n    \"cache_creation\":{\"ephemeral_5m_input_tokens\":3000,\"ephemeral_1h_input_tokens\":1000},\n    \"output_tokens\":900\n  }\n}","{\n  \"type\":\"response.completed\",\n  \"response\":{\n    \"id\":\"sample-three\",\n    \"model\":\"example-responses\",\n    \"usage\":{\n      \"input_tokens\":12000,\n      \"input_tokens_details\":{\n        \"cached_tokens\":4000,\n        \"cache_write_tokens\":7000,\n        \"cache_write_tokens_details\":{\"ttl_30m_tokens\":6000,\"ttl_12h_tokens\":1000}\n      },\n      \"output_tokens\":1200\n    }\n  }\n}","{\n  \"model\":\"deepseek-v4.1-flash\",\n  \"usage\":{\n    \"prompt_tokens\":22000,\n    \"prompt_cache_hit_tokens\":15000,\n    \"prompt_cache_miss_tokens\":7000,\n    \"completion_tokens\":1500,\n    \"total_tokens\":23500\n  }\n}","id,model,total_input,cache_read,output,total_tokens\ntest-one,example-text,20000,8000,2000,22000\ntest-two,example-text,24000,22000,800,24800\ntest-two,example-text,24000,22000,800,24800","{\"id\":\"red\",\"usage\":{\"prompt_tokens\":10000,\"prompt_tokens_details\":{\"cached_tokens\":6000},\"completion_tokens\":600}}\n{\"id\":\"blue\",\"usage\":{\"prompt_tokens\":2000,\"prompt_tokens_details\":{\"cached_tokens\":0},\"completion_tokens\":300}}\n{\"id\":\"green\",\"usage\":{\"prompt_tokens\":4000,\"completion_tokens\":1000}}"],"rates":{"A":{"input":"2.00","read":"0.40","output":"8.00","write5m":"2.50","write1h":"4.00","write30m":"2.50","write12h":"5.00"},"B":{"input":"2.25","read":"0.10","output":"8.50","write5m":"2.70","write1h":"4.20","write30m":"2.70","write12h":"5.20"}},"snapshot":{"source":"https://tokenlynk.online/api/pricing","as_of":"2026-12-26T03:56:08Z","price_unit":"per_1m_tokens","model":"deepseek-v4.1-flash","A":{"group":"deepseek稳定","input":"0.2","read":"0.004","output":"0.8"},"B":{"group":"deepseek满血","input":"0.4","read":"0.008","output":"1.6"}}};
 'use strict';
 const by = (id) => document.getElementById(id);
 const labels = {
@@ -1765,6 +2160,23 @@ const labels = {
   s2: ['示例 · OpenAI 缓存写入', 'Example · OpenAI cache writes'],
   s3: ['示例 · 分组价格快照', 'Example · Two published rates'],
   s4: ['示例 · CSV 表格', 'Example · CSV table'],
+  s5: ['示例 · 未报告缓存读取', 'Example · Missing cache reads'],
+  basisConsent: [
+    '我确认未说明口径的 input_tokens 已包含缓存读取',
+    'I confirm that input_tokens includes cache reads where the basis is unspecified',
+  ],
+  readTotal: ['整批缓存读取量（去重后，重复前）', 'Total cached tokens per batch, after deduplication'],
+  backToRange: ['撤销试填', 'Undo test value'],
+  resetReading: ['清除试填', 'Clear total'],
+  windowTableHint: [
+    '箭头左边按缓存读取最少计算，右边按读取最多计算。核对总价时请始终看同一侧。',
+    'Left of each arrow uses the fewest reads, right uses the most. Compare costs on the same side.',
+  ],
+  qMissing: ['没有缓存读数，和明确写了零有什么区别？', 'How do missing reads differ from zero?'],
+  aMissing: [
+    '零表示这次没有读取。缺少读数时，如果输入量已包含缓存，就把扣除已知写入后的未拆分输入分别按全未命中、全命中计价。两份报价始终使用同一个读数。已知整批读取量时，填入包括已报告部分的合计。若读取在普通输入之外另计，请回到原始记录补齐。未报告的写入仍按没有写入处理，实际有写入时请补齐后再比较。',
+    'Zero means no reads. For missing counts within total input, we price the unsplit tokens after known writes first as all fresh and then as all cached. Both cards use the same reading. A batch total includes the reported reads. If reads are separate, supply them in the original records. Omitted writes are still assumed absent. Include every billed write before comparing.',
+  ],
   data: ['JSON、JSONL 或表格 · 仅需脱敏后的用量', 'JSON, JSONL or table · Redacted usage only'],
   sheetHelp: ['从表格粘贴 · 下载 CSV 模板', 'Paste a table or get a CSV template'],
   sheetHow: [
@@ -1849,8 +2261,8 @@ const labels = {
   ],
   q3: ['导出会包含哪些数据？', 'What does the export contain?'],
   a3: [
-    '汇总含记录数、请求数、去重数、重复倍数、用量、单价、费用和差额。缓存试算可用时另附当前模拟值和持平条件。不会写入请求编号、原始文本、模型名或文件路径。单价和汇总也可能敏感，分享前请检查。页面不保存输入，离开前可点清空。',
-    'The report contains counts, repeats, charge categories, rates, costs and the difference. When available, it includes the cache scenario and break-even range. It omits request IDs, source text, model names and file paths. Totals and rates can still be sensitive. Review before sharing. The app does not store inputs. Clear them before leaving.',
+    '汇总含记录数、请求数、去重数、重复倍数、用量、单价、费用和差额。缺数时导出两端账单与分界，试填时记录假设。缓存试算可用时另附当前模拟值和持平条件。不会写入请求编号、原始文本、模型名或文件路径。单价和汇总也可能敏感，分享前请检查。页面不保存输入，离开前可点清空。',
+    'The report contains counts, repeats, charge categories, rates, costs and the difference. Missing reads produce endpoint bills and ranges or a labeled assumption. When available, it includes the cache scenario and break-even range. It omits request IDs, source text, model names and file paths. Totals and rates can still be sensitive. Review before sharing. The app does not store inputs. Clear them before leaving.',
   ],
   q4: ['示例单价从哪里来？', 'Where do the sample rates come from?'],
   a4: [
@@ -1933,9 +2345,11 @@ const labels = {
   error_file: ['文件读取失败。请使用 UTF-8 文本。', 'File read failed. Use UTF-8 text.'],
   error_default: ['无法完成计算，请检查输入。', 'Unable to calculate. Check the input.'],
 };
-const initial = /^#(zh|en)(\/csv)?$/.exec(location.hash);
+const initial = /^#(zh|en)(\/csv|\/missing)?$/.exec(location.hash);
 let en = initial ? initial[1] === 'en' : !navigator.language?.toLowerCase().startsWith('zh');
 let current = null,
+  priced = null,
+  windowReport = null,
   report = null,
   scenario = null,
   pageError = null,
@@ -2083,7 +2497,11 @@ function drawFields() {
         rates[side][key] = input.value;
         render();
       });
-      label.append(input);
+      // Native input controls can clip long prices on paper.
+      const printRate = node('span', '—', 'printRate');
+      printRate.id = 'p-' + side + '-' + key;
+      printRate.setAttribute('aria-hidden', 'true');
+      label.append(input, printRate);
       const cost = node('div', '', 'money');
       const part = node('span', '—');
       part.id = 'm-' + side + '-' + key;
@@ -2125,12 +2543,12 @@ function retentionMessage(s) {
 
 function simulate() {
   scenario = null;
-  const visible = !!report && current.counts.read > 0n;
+  const visible = !!report && priced.counts.read > 0n;
   by('cacheLink').hidden = by('cacheScenario').hidden = !visible;
   show(by('scenarioWarning'));
   if (visible) {
     try {
-      scenario = Receipt.retention(current, rates.A, rates.B, report.A.repeat, Number(by('keep').value));
+      scenario = Receipt.retention(priced, rates.A, rates.B, report.A.repeat, Number(by('keep').value));
     } catch (error) {
       // A fully cached batch can be quoted without a fresh input price.
       if (!(error instanceof Receipt.Validation) || error.field !== 'input') throw error;
@@ -2195,8 +2613,180 @@ function tableCheck() {
   by('equation').textContent = eq + say('（去重后，未重复）', ' (deduplicated, before repeats)');
 }
 
+function clearReading() {
+  by('inclusive').checked = false;
+  by('readTotal').value = '';
+}
+function useReading(value, focus) {
+  by('readTotal').value = String(value);
+  by('keep').value = '100';
+  render();
+  if (focus) by(focus).focus();
+}
+function readingState() {
+  const m = current?.missing;
+  const field = by('readTotal');
+  by('missingPanel').hidden = !m;
+  flag(field, false);
+  show(by('missingError'));
+  if (!m) {
+    for (const id of ['missingLabel', 'missingHint', 'lowReading', 'highReading']) by(id).textContent = '';
+    field.placeholder = '';
+    return '';
+  }
+  const inclusive = by('inclusive').checked;
+  const { minimum, maximum, basis } = Receipt.readLimits(current, inclusive);
+  const bounded = maximum !== null;
+  const lo = group(minimum);
+  const rows = m.first.map(group).join(say('、', ', '));
+  by('missingLabel').textContent = say(
+    '第 ' + rows + ' 行' + (m.rows > 3 ? '等 ' + group(m.rows) + ' 条记录' : '') + '缺少缓存读取量',
+    'Missing reads in ' +
+      (m.rows === 1 ? 'row ' : 'rows ') +
+      rows +
+      (m.rows > 3 ? ' and ' + group(m.rows - 3) + ' more' : ''),
+  );
+  by('basisConsent').hidden = basis !== 'unspecified';
+  const bounds = bounded ? lo + '–' + group(maximum) : lo;
+  const known = say('已报告 ' + lo + ' 个。', 'Reported reads · ' + lo + '. ');
+  const explanation =
+    basis === 'separate'
+      ? say(
+          '有记录把缓存另计，无法从普通输入推断上限。请补齐原始 cache_read_input_tokens，或仅试算缺项为零。',
+          'Some reads are billed separately. Fill in cache_read_input_tokens in the source or try zero additional reads.',
+        )
+      : say(
+          '请先核对 input_tokens 是否含缓存。若分开计数，请在原始记录补齐 cache_read_input_tokens。',
+          'Check whether input_tokens includes reads. If separate, add cache_read_input_tokens to the source.',
+        );
+  by('missingHint').textContent =
+    known +
+    (bounded
+      ? say(
+          '另有 ' + group(m.capacity) + ' 个输入尚未拆分。留空看范围，或填入 ' + bounds + ' 之间的整数试算。',
+          group(m.capacity) +
+            ' input tokens remain unsplit. Leave blank for a range or enter a whole number from ' +
+            lo +
+            ' to ' +
+            group(maximum) +
+            '.',
+        )
+      : explanation);
+  field.placeholder = bounded ? bounds : say('仅支持试填 ', 'Only ') + lo;
+  by('lowReading').textContent = bounded
+    ? say('最少 ', 'Min ') + lo
+    : say('假设缺项为零 · ', 'Try no extra reads · ') + lo;
+  by('highReading').hidden = !bounded || maximum === minimum;
+  by('highReading').textContent = bounded
+    ? say('最多 ', 'Max ') + group(maximum)
+    : say('无已知上限', 'No known maximum');
+  by('resetReading').hidden = field.value === '';
+  if (field.value === '') return bounded ? '' : explanation;
+  try {
+    priced = Receipt.setReadTotal(current, field.value.trim(), inclusive);
+    return '';
+  } catch (error) {
+    if (!(error instanceof Receipt.Validation)) throw error;
+    const message = bounded
+      ? say(
+          '请填写 ' + bounds + ' 之间的整数，不含逗号或前导零。',
+          'Enter a whole number in ' + bounds + ' without commas or leading zeros.',
+        )
+      : say('当前只能假设缺项为零，整批读取量为 ', 'Only zero additional reads can be assumed here. Use ') +
+        lo +
+        say('。', '.');
+    flag(field, true);
+    show(by('missingError'), message);
+    return message;
+  }
+}
+
+function paired(a, b) {
+  return a === b ? a : a + ' → ' + b;
+}
+function tableCost(side, key) {
+  const price = (r) => usd(key ? r[side].items.find((it) => it.kind === key)?.usd || '0' : r[side].usd);
+  if (report) return price(report);
+  if (windowReport) return paired(price(windowReport.low), price(windowReport.high));
+  return '—';
+}
+function showWindow() {
+  by('windowResult').hidden = !windowReport;
+  by('windowBands').replaceChildren();
+  by('windowBills').replaceChildren();
+  by('windowTitle').textContent = by('windowHint').textContent = '';
+  if (!windowReport) return;
+  const { low, high, bands } = windowReport;
+  const comparison = (winner) =>
+    winner === 'equal' ? say('同价', 'Equal cost') : winner + say(' 更便宜', ' costs less');
+  if (bands.length === 1) {
+    const winner = bands[0].cheaper;
+    by('windowTitle').textContent =
+      winner === 'equal'
+        ? say('所有读数下两家都同价', 'Equal cost at every reading')
+        : say('所有读数下 ' + winner + ' 都更便宜', winner + ' costs less at every reading');
+  } else {
+    const tie = bands.find((b) => b.cheaper === 'equal');
+    const bound = group((tie || bands[1]).from);
+    const winner = bands[1].cheaper;
+    by('windowTitle').textContent = tie
+      ? say('每批读取 ' + bound + ' 个时同价', 'Equal at ' + bound + ' reads per batch')
+      : say('从 ' + bound + ' 个起，' + winner + ' 更便宜', winner + ' costs less from ' + bound + ' reads');
+  }
+  by('windowHint').textContent = say(
+    '每批缓存读取量 · 选择一行试算',
+    'Cached tokens per batch · Select a value to test',
+  );
+  const verdicts = [];
+  for (const [i, band] of bands.entries()) {
+    const from = group(band.from),
+      through = group(band.through);
+    const step = i === 0 && bands.length > 1 ? band.through : band.from;
+    const label = from === through ? from : from + '–' + through;
+    const verdict = comparison(band.cheaper);
+    verdicts.push(label + ' ' + verdict);
+    const btn = node('button');
+    btn.type = 'button';
+    const line = node('span', '', 'bandInfo');
+    line.append(node('b', label), node('span', verdict));
+    const action = say('试算 ', 'Try ') + group(step);
+    btn.append(line, node('span', action + ' ↗', 'bandTry'));
+    btn.setAttribute('aria-label', label + ' · ' + verdict + ' · ' + action);
+    btn.addEventListener('click', () => useReading(step, 'backToRange'));
+    by('windowBands').append(btn);
+  }
+  const per = group(windowReport.repeat);
+  by('windowBills').append(
+    node('strong', say('两端的总费用 · 重复 ' + per + ' 次', 'Endpoint costs · ' + per + '× batch')),
+  );
+  for (const end of [low, high]) {
+    const line = node('div', '', 'edgeBill');
+    line.append(
+      node(
+        'span',
+        group(end.cacheAssumption.totalPerBatch) +
+          say(' 读取', end.cacheAssumption.totalPerBatch === '1' ? ' read' : ' reads'),
+      ),
+      node('b', 'A ' + usd(end.A.usd)),
+      node('b', 'B ' + usd(end.B.usd)),
+    );
+    by('windowBills').append(line);
+  }
+  const qualifier = low.cacheAssumption.assumedInclusive
+    ? say('已假设输入包含缓存。', 'Assuming input includes cache reads. ')
+    : '';
+  by('project').textContent =
+    qualifier +
+    say(
+      '两列使用相同读数。导出含分界及两端费用。',
+      'Both cards use the same count. Export includes ranges and endpoint totals.',
+    );
+  by('announce').textContent = by('windowTitle').textContent + ' · ' + verdicts.join(' · ');
+}
+
 function render() {
-  report = null;
+  report = windowReport = null;
+  priced = current;
   explainRates();
   tableCheck();
   const rawRepeat = by('repeat').value.trim();
@@ -2227,16 +2817,26 @@ function render() {
           ' without IDs',
       )
     : '';
-  const valid = !!current && validRepeat;
+  const readingError = readingState();
+  const valid = !!current && validRepeat && !readingError;
+  const range = valid && !!priced.missing;
+  const capacity = range ? priced.missing.capacity : 0n;
+  by('windowTableHint').hidden = !range;
+  if (range) by('mode').textContent += say(' · 范围', ' · Range');
+  if (priced?.cacheAssumption) by('mode').textContent += say(' · 假设', ' · Assumed');
   const problems = [];
   for (const key of Receipt.keys) {
     const n = by('n-' + key);
     if (!n) continue;
-    n.textContent = valid ? group(count * current.counts[key]) : '—';
+    const known = valid ? priced.counts[key] : 0n;
+    const low = key === 'input' ? known + capacity : known;
+    const high = key === 'read' ? known + capacity : known;
+    n.textContent = valid ? paired(group(count * low), group(count * high)) : '—';
     for (const side of ['A', 'B']) {
       const el = by(side + '-' + key);
       flag(el, false);
-      if (valid && current.counts[key]) {
+      el.placeholder = low || high ? say('请输入', 'Rate') : '—';
+      if (low || high) {
         try {
           Receipt.parseRate(rates[side][key], key);
         } catch (e) {
@@ -2255,33 +2855,46 @@ function render() {
             : '')
       : '',
   );
-  if (valid && !problems.length) report = Receipt.compare(current, rates.A, rates.B, repeats);
+  if (valid && !problems.length) {
+    if (range) windowReport = Receipt.readWindow(priced, rates.A, rates.B, repeats, by('inclusive').checked);
+    else report = Receipt.compare(priced, rates.A, rates.B, repeats);
+  }
   by('tokens').textContent = valid
-    ? group(Object.values(current.counts).reduce((s, n) => s + n, 0n) * count)
+    ? group(Object.values(priced.counts).reduce((s, n) => s + n, capacity) * count)
     : '—';
   for (const side of ['A', 'B']) {
-    by('sum' + side).textContent = side + '  ' + (report ? usd(report[side].usd) : '—');
+    by('sum' + side).textContent = side + '  ' + tableCost(side);
     for (const key of Receipt.keys) {
       const cell = by('m-' + side + '-' + key);
-      if (cell)
-        cell.textContent = report ? usd(report[side].items.find((it) => it.kind === key)?.usd || '0') : '—';
+      if (!cell) continue;
+      cell.textContent = tableCost(side, key);
+      const price = (r) => r?.[side].items.find((item) => item.kind === key)?.usdPerMillion;
+      by('p-' + side + '-' + key).textContent =
+        price(report) ?? price(windowReport?.low) ?? price(windowReport?.high) ?? '—';
     }
   }
   by('ready').hidden = !report;
-  by('download').disabled = !report;
+  by('download').disabled = !report && !windowReport;
+  by('backToRange').hidden = !report?.cacheAssumption;
+  show(by('hold'));
   simulate();
+  showWindow();
   if (!report) {
     for (const id of ['delta', 'savings', 'chart', 'legend']) by(id).replaceChildren();
-    const reason = pageError ? errorText(pageError) : !validRepeat ? t('error_repeat') : problems[0];
+    if (windowReport) return;
+    const reason = pageError
+      ? errorText(pageError)
+      : !validRepeat
+        ? t('error_repeat')
+        : readingError || problems[0];
     show(by('hold'), reason);
     by('project').textContent = say(
-      '所有项目可计价后再出汇总。',
-      'The report needs a complete set of rates.',
+      '补齐用量和单价后再出汇总。',
+      'Check usage and rates to enable the report.',
     );
     by('announce').textContent = reason;
     return;
   }
-  show(by('hold'));
   totals(report);
   const diff = report.differenceBminusA;
   const more = Number(diff) > 0;
@@ -2298,11 +2911,23 @@ function render() {
         : say('B 比 A 少支出', 'B costs less than A');
   by('savings').textContent = rel + (pct ? ' · ' + pct : '');
   const requests = group(BigInt(current.requests) * count);
-  by('project').textContent = say(
-    '合计 ' + requests + ' 次请求。金额为试算值。',
-    requests + (requests === '1' ? ' request' : ' requests') + ' in total. Estimated USD.',
-  );
+  const condition = report.cacheAssumption
+    ? (report.cacheAssumption.assumedInclusive
+        ? say('假设输入已含缓存。', 'Input assumed inclusive. ')
+        : '') +
+      say(
+        '假设每批读取 ' + group(report.cacheAssumption.totalPerBatch) + ' 个。',
+        'Assuming ' + group(report.cacheAssumption.totalPerBatch) + ' reads per batch. ',
+      )
+    : '';
+  by('project').textContent =
+    condition +
+    say(
+      '合计 ' + requests + ' 次请求。金额为试算值。',
+      requests + (requests === '1' ? ' request' : ' requests') + ' in total. Estimated USD.',
+    );
   by('announce').textContent =
+    condition +
     by('summary').textContent +
     ' · A ' +
     usd(report.A.usd) +
@@ -2352,11 +2977,13 @@ function selectSample(n) {
   by('samples').value = String(n);
   by('data').value = demo.examples[n];
   by('distinct').checked = false;
-  by('repeat').value = n === 0 || n === 4 ? '1000' : '1';
+  by('repeat').value = n === 0 || n === 4 || n === 5 ? '1000' : '1';
+  clearReading();
   calc();
 }
 function externalInput() {
   revision++;
+  clearReading();
   by('keep').value = '100';
   if (sample !== null) {
     rates = { A: {}, B: {} };
@@ -2374,7 +3001,29 @@ by('samples').addEventListener('change', (ev) => {
   else if (sample != null) ev.target.value = String(sample);
 });
 by('data').addEventListener('input', externalInput);
-by('distinct').addEventListener('change', calc);
+by('distinct').addEventListener('change', () => {
+  clearReading();
+  calc();
+});
+by('readTotal').addEventListener('input', () => {
+  by('keep').value = '100';
+  render();
+});
+by('resetReading').addEventListener('click', () => useReading('', 'readTotal'));
+by('backToRange').addEventListener('click', () => {
+  useReading('');
+  by(windowReport ? 'windowTitle' : 'readTotal').focus();
+});
+by('inclusive').addEventListener('change', () => useReading(''));
+for (const [id, key] of [
+  ['lowReading', 'minimum'],
+  ['highReading', 'maximum'],
+]) {
+  by(id).addEventListener('click', () => {
+    const value = current && Receipt.readLimits(current, by('inclusive').checked)?.[key];
+    if (value != null) useReading(value, 'readTotal');
+  });
+}
 by('repeat').addEventListener('input', render);
 by('keep').addEventListener('input', simulate);
 by('cacheLink').addEventListener('click', () => by(scenario ? 'keep' : 'B-input').focus());
@@ -2442,9 +3091,9 @@ for (const [id, key, n] of [
   });
 }
 by('download').addEventListener('click', () => {
-  if (!report) return;
+  if (!report && !windowReport) return;
   const entry = {
-    ...report,
+    ...(report || windowReport),
     ...(scenario ? { cacheScenario: scenario } : {}),
     exampleUsage: sample !== null,
     rateSource: custom ? 'manual' : sample === 3 ? 'published-credit-snapshot-2026-12-26' : 'example',
@@ -2452,7 +3101,7 @@ by('download').addEventListener('click', () => {
   saveFile(JSON.stringify(entry, null, 2) + '\n', 'application/json', 'usage-receipt.json');
 });
 translate();
-selectSample(initial?.[2] ? 4 : 0);
+selectSample(initial?.[2] === '/missing' ? 5 : initial?.[2] === '/csv' ? 4 : 0);
 })();
     </script>
   </body>

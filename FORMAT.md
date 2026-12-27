@@ -10,7 +10,7 @@ Fields can be put directly on a usage object or in a final response's `usage`. A
 | Responses | `input_tokens`, `output_tokens` | `input_tokens_details.cached_tokens`, `cache_write_tokens` and `cache_write_tokens_details` inside input details |
 | Messages | `input_tokens`, `output_tokens` | Independent `cache_read_input_tokens` and `cache_creation_input_tokens`, split inside `cache_creation` |
 
-In both OpenAI formats, `total_tokens`, when present, must equal input plus output. Omitted optional counters are assumed zero. A provider that hides cache information cannot be priced accurately. Check your endpoint's conventions first.
+In both OpenAI formats, `total_tokens`, when present, must equal input plus output. See [missing cache reads](#missing-cache-reads) for incomplete records.
 
 | Price field | Definition |
 |---|---|
@@ -22,6 +22,30 @@ In both OpenAI formats, `total_tokens`, when present, must equal input plus outp
 | `writeOther` | Writes with no lifetime breakdown. Set the effective rate manually or separate policies first. |
 
 Each price is an absolute USD rate per million tokens, not a multiplier. Price files have two objects named `A` and `B`, optionally with an exact top-level `model` filter. See [rates.json](examples/rates.json). Integers must have at most seven digits to the left of the decimal point. Use up to nine fractional digits with a leading zero for fractions.
+
+## Missing cache reads
+
+Since version 2.0, a missing or null read counter differs from an explicit zero. A zero counts as measured. Absent write counters still mean zero writes. Include all billed writes. Use one model, a common rate per bucket and comparable units across the whole batch. Check the provider's own conventions before relying on the result.
+
+| JSON record without a read count | Behavior |
+| --- | --- |
+| Chat input, an identified Responses object or completed event, or a record with `input_tokens_details` | Input includes reads. Each unsplit token after known writes may be fresh or cached. Zero remaining tokens give no uncertainty. |
+| Bare `input_tokens` with no format marker | Confirm inclusive accounting with the checkbox or `--inclusive` if appropriate. Otherwise supply the actual read counts with the original records. |
+| Messages or records with separate creation or read fields | Reads are additional. Fresh input cannot give an upper bound. Fill in `cache_read_input_tokens` on each record. The inclusive option has no effect. |
+
+A compatible hit counter (`prompt_cache_hit_tokens`) supplies the reading directly. A compatible miss count (`prompt_cache_miss_tokens`) supplies the reading by subtracting misses from total input. Use those counters only with this convention. Conflicting counters fail validation. A repeated request ID with a gap on one record and a measured zero on another fails as a conflict. Omitted and null readings with the same basis and counts are equivalent. Tables still require the `cache_read` column and a value in every row.
+
+### Reports
+
+- A complete batch keeps the usual `usage-receipt/1` result. For a bounded gap the default is `usage-cache-window/1`. The latter includes the two complete endpoint reports `low` and `high` ordered by reads, the repeat count, the min and max of B minus A and a list of inclusive integer `bands`. Each band has a `from`, a `through` and a `cheaper` value of `A`, `B` or `equal`. The endpoint totals include repeats. The band limits are decimal strings for one batch.
+- The minimum read count is the sum already reported. The maximum adds all unsplit input. For each extra read, one fresh token becomes a cache token on **both** cards. That changes the difference by a constant amount, so at most three contiguous bands suffice. All comparisons use integer arithmetic. Costs on different sides of a range can refer to incompatible allocations.
+- `--read-total=N` sets the total cached tokens for **one deduplicated batch** including all reported reads. Use a plain integer with no separator, leading zeros or sign. The conditional report and both range endpoints include `cacheAssumption` with the missing-row count, reported and assumed totals, basis and any inclusive confirmation. When the basis is unknown or separate, the only supported assumption is zero *additional* reads. Never infer that value solely from omission.
+- In the [example](examples/missing.jsonl), `--read-total=9000` means the third request contributes 3,000. At 1,000 repeats that makes 9,000,000 reads on each card. The optional `--retain=90` then gives B 8,100,000 retained reads. An unresolved range cannot be used for a retention scenario.
+- CLI exit code 2 with `readBasis` means the program cannot infer a finite inclusive range. `readTotal` means the override is invalid, outside the bounds or supplied for already complete data. `missingReads` means a fixed count is required. Fix the batch and rerun. No raw rows are included in diagnostics.
+
+### Library callers
+
+`audit()` withholds unsplit input from both the fresh and cached buckets. If `result.missing` exists, use `readLimits(result, inclusive)` and `readWindow(result, a, b, repeat, inclusive)` or create a new conditional result with `setReadTotal(result, decimalString, inclusive)`. The optional inclusive argument must be the boolean `true` to confirm the basis. Do not derive a total directly from incomplete `counts`. The fixed-only methods reject unresolved batches.
 
 ## CSV and TSV
 

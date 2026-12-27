@@ -15,6 +15,24 @@ Replay a text API workload against two price sheets and see which line items exp
 
 B charges more for fresh input and output, yet costs $4.10 less for this workload. Prices in this example are fictional.
 
+## What if a receipt omits cache reads?
+
+[Open this example](https://wlgljh.github.io/usage-receipt/#en/missing) · [Three synthetic requests](examples/missing.jsonl)
+
+The first request reports 6,000 cached tokens. The second explicitly reports zero. The third omits the reading and has 4,000 input tokens. The batch could have between 6,000 and 10,000 reads. Assuming zero for the last request could reverse the decision.
+
+| Reads in one batch | A at 1,000 batches | B at 1,000 batches | Lower cost |
+| ---: | ---: | ---: | --- |
+| 6,000 | $37.60 | $39.25 | A |
+| 8,999 | $32.80160 | $32.80215 | A |
+| 9,000 | $32.80 | $32.80 | Equal |
+| 9,001 | $32.79840 | $32.79785 | B |
+| 10,000 | $31.20 | $30.65 | B |
+
+Select a range to test a value beside the boundary. If you know the batch total, enter it **including reported reads, after deduplication and before repeats**. The export records this assumption. Clear the value to review the range again.
+
+**Upgrading from 1.x** · Missing reads no longer silently count as zero. Check the CLI report's `format` field before reading any totals. A bounded gap produces `usage-cache-window/1`. A fixed reading produces `usage-receipt/1`. Bare `input_tokens` needs a basis check. Use `--inclusive` only if the field includes cached tokens. Supply separately billed reads in the original rows. [Input rules and error codes](FORMAT.md#missing-cache-reads)
+
 ## What if cache hits drop after a switch?
 
 Suppose B keeps 90% of the original cache reads. It now charges the fresh-input price for 3 million extra tokens. At $2.25 instead of $0.10 per million, that adds $6.45. **B goes from saving $4.10 to costing $2.35 more.** Change the slider in the first demo to see where the choice flips.
@@ -48,6 +66,8 @@ Node.js 20 or later. The commands below require no package installation.
 node receipt.cjs examples/usage.jsonl examples/rates.json 1000
 node receipt.cjs examples/usage.csv examples/rates.json 1000
 node receipt.cjs examples/usage.jsonl examples/rates.json 1000 --retain=90
+node receipt.cjs examples/missing.jsonl examples/ttl-rates.json 1000
+node receipt.cjs examples/missing.jsonl examples/ttl-rates.json 1000 --read-total=9000 --retain=90
 node receipt.cjs examples/mixed-ttl.json examples/ttl-rates.json
 node receipt.cjs examples/writes.json examples/ttl-rates.json
 node receipt.cjs examples/compatible.json examples/price-snapshot.json
@@ -70,12 +90,12 @@ Only the fourth demo uses published rates. It pairs synthetic usage with [two pu
 
 ```sh
 node build.cjs
-node --test test/ledger.test.cjs
+node --test test/ledger.test.cjs test/window.test.cjs
 npm ci --ignore-scripts
 npm run test:ui
 ```
 
-Only the optional DOM checks use development dependencies. The ledger tests include 3,276 small cache splits and 7,225 workloads compared across JSON and both table conventions. They also cover exact totals, duplicate handling, input limits and CLI error redaction. The UI suite checks both languages, CSV template downloads, sample flows, error recovery, CSS parsing and the script hash in the content policy. DOM tests do not measure device layout.
+Only the optional DOM checks use development dependencies. The ledger tests include 3,276 small cache splits and 7,225 workloads compared across JSON and both table conventions. An independent small-case oracle checks all 39,366 read counts in 6,561 batch and price combinations. Further tests cover exact totals, duplicate handling, input limits and CLI error redaction. The UI suite checks both languages, CSV template downloads, sample flows, error recovery, CSS parsing and the script hash in the content policy. DOM tests do not measure device layout.
 
 ## Request an adapter
 

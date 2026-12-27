@@ -1,0 +1,3 @@
+{"id":"red","usage":{"prompt_tokens":10000,"prompt_tokens_details":{"cached_tokens":6000},"completion_tokens":600}}
+{"id":"blue","usage":{"prompt_tokens":2000,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens":300}}
+{"id":"green","usage":{"prompt_tokens":4000,"completion_tokens":1000}}

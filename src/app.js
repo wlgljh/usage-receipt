@@ -18,6 +18,23 @@ const labels = {
   s2: ['示例 · OpenAI 缓存写入', 'Example · OpenAI cache writes'],
   s3: ['示例 · 分组价格快照', 'Example · Two published rates'],
   s4: ['示例 · CSV 表格', 'Example · CSV table'],
+  s5: ['示例 · 未报告缓存读取', 'Example · Missing cache reads'],
+  basisConsent: [
+    '我确认未说明口径的 input_tokens 已包含缓存读取',
+    'I confirm that input_tokens includes cache reads where the basis is unspecified',
+  ],
+  readTotal: ['整批缓存读取量（去重后，重复前）', 'Total cached tokens per batch, after deduplication'],
+  backToRange: ['撤销试填', 'Undo test value'],
+  resetReading: ['清除试填', 'Clear total'],
+  windowTableHint: [
+    '箭头左边按缓存读取最少计算，右边按读取最多计算。核对总价时请始终看同一侧。',
+    'Left of each arrow uses the fewest reads, right uses the most. Compare costs on the same side.',
+  ],
+  qMissing: ['没有缓存读数，和明确写了零有什么区别？', 'How do missing reads differ from zero?'],
+  aMissing: [
+    '零表示这次没有读取。缺少读数时，如果输入量已包含缓存，就把扣除已知写入后的未拆分输入分别按全未命中、全命中计价。两份报价始终使用同一个读数。已知整批读取量时，填入包括已报告部分的合计。若读取在普通输入之外另计，请回到原始记录补齐。未报告的写入仍按没有写入处理，实际有写入时请补齐后再比较。',
+    'Zero means no reads. For missing counts within total input, we price the unsplit tokens after known writes first as all fresh and then as all cached. Both cards use the same reading. A batch total includes the reported reads. If reads are separate, supply them in the original records. Omitted writes are still assumed absent. Include every billed write before comparing.',
+  ],
   data: ['JSON、JSONL 或表格 · 仅需脱敏后的用量', 'JSON, JSONL or table · Redacted usage only'],
   sheetHelp: ['从表格粘贴 · 下载 CSV 模板', 'Paste a table or get a CSV template'],
   sheetHow: [
@@ -102,8 +119,8 @@ const labels = {
   ],
   q3: ['导出会包含哪些数据？', 'What does the export contain?'],
   a3: [
-    '汇总含记录数、请求数、去重数、重复倍数、用量、单价、费用和差额。缓存试算可用时另附当前模拟值和持平条件。不会写入请求编号、原始文本、模型名或文件路径。单价和汇总也可能敏感，分享前请检查。页面不保存输入，离开前可点清空。',
-    'The report contains counts, repeats, charge categories, rates, costs and the difference. When available, it includes the cache scenario and break-even range. It omits request IDs, source text, model names and file paths. Totals and rates can still be sensitive. Review before sharing. The app does not store inputs. Clear them before leaving.',
+    '汇总含记录数、请求数、去重数、重复倍数、用量、单价、费用和差额。缺数时导出两端账单与分界，试填时记录假设。缓存试算可用时另附当前模拟值和持平条件。不会写入请求编号、原始文本、模型名或文件路径。单价和汇总也可能敏感，分享前请检查。页面不保存输入，离开前可点清空。',
+    'The report contains counts, repeats, charge categories, rates, costs and the difference. Missing reads produce endpoint bills and ranges or a labeled assumption. When available, it includes the cache scenario and break-even range. It omits request IDs, source text, model names and file paths. Totals and rates can still be sensitive. Review before sharing. The app does not store inputs. Clear them before leaving.',
   ],
   q4: ['示例单价从哪里来？', 'Where do the sample rates come from?'],
   a4: [
@@ -186,9 +203,11 @@ const labels = {
   error_file: ['文件读取失败。请使用 UTF-8 文本。', 'File read failed. Use UTF-8 text.'],
   error_default: ['无法完成计算，请检查输入。', 'Unable to calculate. Check the input.'],
 };
-const initial = /^#(zh|en)(\/csv)?$/.exec(location.hash);
+const initial = /^#(zh|en)(\/csv|\/missing)?$/.exec(location.hash);
 let en = initial ? initial[1] === 'en' : !navigator.language?.toLowerCase().startsWith('zh');
 let current = null,
+  priced = null,
+  windowReport = null,
   report = null,
   scenario = null,
   pageError = null,
@@ -336,7 +355,11 @@ function drawFields() {
         rates[side][key] = input.value;
         render();
       });
-      label.append(input);
+      // Native input controls can clip long prices on paper.
+      const printRate = node('span', '—', 'printRate');
+      printRate.id = 'p-' + side + '-' + key;
+      printRate.setAttribute('aria-hidden', 'true');
+      label.append(input, printRate);
       const cost = node('div', '', 'money');
       const part = node('span', '—');
       part.id = 'm-' + side + '-' + key;
@@ -378,12 +401,12 @@ function retentionMessage(s) {
 
 function simulate() {
   scenario = null;
-  const visible = !!report && current.counts.read > 0n;
+  const visible = !!report && priced.counts.read > 0n;
   by('cacheLink').hidden = by('cacheScenario').hidden = !visible;
   show(by('scenarioWarning'));
   if (visible) {
     try {
-      scenario = Receipt.retention(current, rates.A, rates.B, report.A.repeat, Number(by('keep').value));
+      scenario = Receipt.retention(priced, rates.A, rates.B, report.A.repeat, Number(by('keep').value));
     } catch (error) {
       // A fully cached batch can be quoted without a fresh input price.
       if (!(error instanceof Receipt.Validation) || error.field !== 'input') throw error;
@@ -448,8 +471,180 @@ function tableCheck() {
   by('equation').textContent = eq + say('（去重后，未重复）', ' (deduplicated, before repeats)');
 }
 
+function clearReading() {
+  by('inclusive').checked = false;
+  by('readTotal').value = '';
+}
+function useReading(value, focus) {
+  by('readTotal').value = String(value);
+  by('keep').value = '100';
+  render();
+  if (focus) by(focus).focus();
+}
+function readingState() {
+  const m = current?.missing;
+  const field = by('readTotal');
+  by('missingPanel').hidden = !m;
+  flag(field, false);
+  show(by('missingError'));
+  if (!m) {
+    for (const id of ['missingLabel', 'missingHint', 'lowReading', 'highReading']) by(id).textContent = '';
+    field.placeholder = '';
+    return '';
+  }
+  const inclusive = by('inclusive').checked;
+  const { minimum, maximum, basis } = Receipt.readLimits(current, inclusive);
+  const bounded = maximum !== null;
+  const lo = group(minimum);
+  const rows = m.first.map(group).join(say('、', ', '));
+  by('missingLabel').textContent = say(
+    '第 ' + rows + ' 行' + (m.rows > 3 ? '等 ' + group(m.rows) + ' 条记录' : '') + '缺少缓存读取量',
+    'Missing reads in ' +
+      (m.rows === 1 ? 'row ' : 'rows ') +
+      rows +
+      (m.rows > 3 ? ' and ' + group(m.rows - 3) + ' more' : ''),
+  );
+  by('basisConsent').hidden = basis !== 'unspecified';
+  const bounds = bounded ? lo + '–' + group(maximum) : lo;
+  const known = say('已报告 ' + lo + ' 个。', 'Reported reads · ' + lo + '. ');
+  const explanation =
+    basis === 'separate'
+      ? say(
+          '有记录把缓存另计，无法从普通输入推断上限。请补齐原始 cache_read_input_tokens，或仅试算缺项为零。',
+          'Some reads are billed separately. Fill in cache_read_input_tokens in the source or try zero additional reads.',
+        )
+      : say(
+          '请先核对 input_tokens 是否含缓存。若分开计数，请在原始记录补齐 cache_read_input_tokens。',
+          'Check whether input_tokens includes reads. If separate, add cache_read_input_tokens to the source.',
+        );
+  by('missingHint').textContent =
+    known +
+    (bounded
+      ? say(
+          '另有 ' + group(m.capacity) + ' 个输入尚未拆分。留空看范围，或填入 ' + bounds + ' 之间的整数试算。',
+          group(m.capacity) +
+            ' input tokens remain unsplit. Leave blank for a range or enter a whole number from ' +
+            lo +
+            ' to ' +
+            group(maximum) +
+            '.',
+        )
+      : explanation);
+  field.placeholder = bounded ? bounds : say('仅支持试填 ', 'Only ') + lo;
+  by('lowReading').textContent = bounded
+    ? say('最少 ', 'Min ') + lo
+    : say('假设缺项为零 · ', 'Try no extra reads · ') + lo;
+  by('highReading').hidden = !bounded || maximum === minimum;
+  by('highReading').textContent = bounded
+    ? say('最多 ', 'Max ') + group(maximum)
+    : say('无已知上限', 'No known maximum');
+  by('resetReading').hidden = field.value === '';
+  if (field.value === '') return bounded ? '' : explanation;
+  try {
+    priced = Receipt.setReadTotal(current, field.value.trim(), inclusive);
+    return '';
+  } catch (error) {
+    if (!(error instanceof Receipt.Validation)) throw error;
+    const message = bounded
+      ? say(
+          '请填写 ' + bounds + ' 之间的整数，不含逗号或前导零。',
+          'Enter a whole number in ' + bounds + ' without commas or leading zeros.',
+        )
+      : say('当前只能假设缺项为零，整批读取量为 ', 'Only zero additional reads can be assumed here. Use ') +
+        lo +
+        say('。', '.');
+    flag(field, true);
+    show(by('missingError'), message);
+    return message;
+  }
+}
+
+function paired(a, b) {
+  return a === b ? a : a + ' → ' + b;
+}
+function tableCost(side, key) {
+  const price = (r) => usd(key ? r[side].items.find((it) => it.kind === key)?.usd || '0' : r[side].usd);
+  if (report) return price(report);
+  if (windowReport) return paired(price(windowReport.low), price(windowReport.high));
+  return '—';
+}
+function showWindow() {
+  by('windowResult').hidden = !windowReport;
+  by('windowBands').replaceChildren();
+  by('windowBills').replaceChildren();
+  by('windowTitle').textContent = by('windowHint').textContent = '';
+  if (!windowReport) return;
+  const { low, high, bands } = windowReport;
+  const comparison = (winner) =>
+    winner === 'equal' ? say('同价', 'Equal cost') : winner + say(' 更便宜', ' costs less');
+  if (bands.length === 1) {
+    const winner = bands[0].cheaper;
+    by('windowTitle').textContent =
+      winner === 'equal'
+        ? say('所有读数下两家都同价', 'Equal cost at every reading')
+        : say('所有读数下 ' + winner + ' 都更便宜', winner + ' costs less at every reading');
+  } else {
+    const tie = bands.find((b) => b.cheaper === 'equal');
+    const bound = group((tie || bands[1]).from);
+    const winner = bands[1].cheaper;
+    by('windowTitle').textContent = tie
+      ? say('每批读取 ' + bound + ' 个时同价', 'Equal at ' + bound + ' reads per batch')
+      : say('从 ' + bound + ' 个起，' + winner + ' 更便宜', winner + ' costs less from ' + bound + ' reads');
+  }
+  by('windowHint').textContent = say(
+    '每批缓存读取量 · 选择一行试算',
+    'Cached tokens per batch · Select a value to test',
+  );
+  const verdicts = [];
+  for (const [i, band] of bands.entries()) {
+    const from = group(band.from),
+      through = group(band.through);
+    const step = i === 0 && bands.length > 1 ? band.through : band.from;
+    const label = from === through ? from : from + '–' + through;
+    const verdict = comparison(band.cheaper);
+    verdicts.push(label + ' ' + verdict);
+    const btn = node('button');
+    btn.type = 'button';
+    const line = node('span', '', 'bandInfo');
+    line.append(node('b', label), node('span', verdict));
+    const action = say('试算 ', 'Try ') + group(step);
+    btn.append(line, node('span', action + ' ↗', 'bandTry'));
+    btn.setAttribute('aria-label', label + ' · ' + verdict + ' · ' + action);
+    btn.addEventListener('click', () => useReading(step, 'backToRange'));
+    by('windowBands').append(btn);
+  }
+  const per = group(windowReport.repeat);
+  by('windowBills').append(
+    node('strong', say('两端的总费用 · 重复 ' + per + ' 次', 'Endpoint costs · ' + per + '× batch')),
+  );
+  for (const end of [low, high]) {
+    const line = node('div', '', 'edgeBill');
+    line.append(
+      node(
+        'span',
+        group(end.cacheAssumption.totalPerBatch) +
+          say(' 读取', end.cacheAssumption.totalPerBatch === '1' ? ' read' : ' reads'),
+      ),
+      node('b', 'A ' + usd(end.A.usd)),
+      node('b', 'B ' + usd(end.B.usd)),
+    );
+    by('windowBills').append(line);
+  }
+  const qualifier = low.cacheAssumption.assumedInclusive
+    ? say('已假设输入包含缓存。', 'Assuming input includes cache reads. ')
+    : '';
+  by('project').textContent =
+    qualifier +
+    say(
+      '两列使用相同读数。导出含分界及两端费用。',
+      'Both cards use the same count. Export includes ranges and endpoint totals.',
+    );
+  by('announce').textContent = by('windowTitle').textContent + ' · ' + verdicts.join(' · ');
+}
+
 function render() {
-  report = null;
+  report = windowReport = null;
+  priced = current;
   explainRates();
   tableCheck();
   const rawRepeat = by('repeat').value.trim();
@@ -480,16 +675,26 @@ function render() {
           ' without IDs',
       )
     : '';
-  const valid = !!current && validRepeat;
+  const readingError = readingState();
+  const valid = !!current && validRepeat && !readingError;
+  const range = valid && !!priced.missing;
+  const capacity = range ? priced.missing.capacity : 0n;
+  by('windowTableHint').hidden = !range;
+  if (range) by('mode').textContent += say(' · 范围', ' · Range');
+  if (priced?.cacheAssumption) by('mode').textContent += say(' · 假设', ' · Assumed');
   const problems = [];
   for (const key of Receipt.keys) {
     const n = by('n-' + key);
     if (!n) continue;
-    n.textContent = valid ? group(count * current.counts[key]) : '—';
+    const known = valid ? priced.counts[key] : 0n;
+    const low = key === 'input' ? known + capacity : known;
+    const high = key === 'read' ? known + capacity : known;
+    n.textContent = valid ? paired(group(count * low), group(count * high)) : '—';
     for (const side of ['A', 'B']) {
       const el = by(side + '-' + key);
       flag(el, false);
-      if (valid && current.counts[key]) {
+      el.placeholder = low || high ? say('请输入', 'Rate') : '—';
+      if (low || high) {
         try {
           Receipt.parseRate(rates[side][key], key);
         } catch (e) {
@@ -508,33 +713,46 @@ function render() {
             : '')
       : '',
   );
-  if (valid && !problems.length) report = Receipt.compare(current, rates.A, rates.B, repeats);
+  if (valid && !problems.length) {
+    if (range) windowReport = Receipt.readWindow(priced, rates.A, rates.B, repeats, by('inclusive').checked);
+    else report = Receipt.compare(priced, rates.A, rates.B, repeats);
+  }
   by('tokens').textContent = valid
-    ? group(Object.values(current.counts).reduce((s, n) => s + n, 0n) * count)
+    ? group(Object.values(priced.counts).reduce((s, n) => s + n, capacity) * count)
     : '—';
   for (const side of ['A', 'B']) {
-    by('sum' + side).textContent = side + '  ' + (report ? usd(report[side].usd) : '—');
+    by('sum' + side).textContent = side + '  ' + tableCost(side);
     for (const key of Receipt.keys) {
       const cell = by('m-' + side + '-' + key);
-      if (cell)
-        cell.textContent = report ? usd(report[side].items.find((it) => it.kind === key)?.usd || '0') : '—';
+      if (!cell) continue;
+      cell.textContent = tableCost(side, key);
+      const price = (r) => r?.[side].items.find((item) => item.kind === key)?.usdPerMillion;
+      by('p-' + side + '-' + key).textContent =
+        price(report) ?? price(windowReport?.low) ?? price(windowReport?.high) ?? '—';
     }
   }
   by('ready').hidden = !report;
-  by('download').disabled = !report;
+  by('download').disabled = !report && !windowReport;
+  by('backToRange').hidden = !report?.cacheAssumption;
+  show(by('hold'));
   simulate();
+  showWindow();
   if (!report) {
     for (const id of ['delta', 'savings', 'chart', 'legend']) by(id).replaceChildren();
-    const reason = pageError ? errorText(pageError) : !validRepeat ? t('error_repeat') : problems[0];
+    if (windowReport) return;
+    const reason = pageError
+      ? errorText(pageError)
+      : !validRepeat
+        ? t('error_repeat')
+        : readingError || problems[0];
     show(by('hold'), reason);
     by('project').textContent = say(
-      '所有项目可计价后再出汇总。',
-      'The report needs a complete set of rates.',
+      '补齐用量和单价后再出汇总。',
+      'Check usage and rates to enable the report.',
     );
     by('announce').textContent = reason;
     return;
   }
-  show(by('hold'));
   totals(report);
   const diff = report.differenceBminusA;
   const more = Number(diff) > 0;
@@ -551,11 +769,23 @@ function render() {
         : say('B 比 A 少支出', 'B costs less than A');
   by('savings').textContent = rel + (pct ? ' · ' + pct : '');
   const requests = group(BigInt(current.requests) * count);
-  by('project').textContent = say(
-    '合计 ' + requests + ' 次请求。金额为试算值。',
-    requests + (requests === '1' ? ' request' : ' requests') + ' in total. Estimated USD.',
-  );
+  const condition = report.cacheAssumption
+    ? (report.cacheAssumption.assumedInclusive
+        ? say('假设输入已含缓存。', 'Input assumed inclusive. ')
+        : '') +
+      say(
+        '假设每批读取 ' + group(report.cacheAssumption.totalPerBatch) + ' 个。',
+        'Assuming ' + group(report.cacheAssumption.totalPerBatch) + ' reads per batch. ',
+      )
+    : '';
+  by('project').textContent =
+    condition +
+    say(
+      '合计 ' + requests + ' 次请求。金额为试算值。',
+      requests + (requests === '1' ? ' request' : ' requests') + ' in total. Estimated USD.',
+    );
   by('announce').textContent =
+    condition +
     by('summary').textContent +
     ' · A ' +
     usd(report.A.usd) +
@@ -605,11 +835,13 @@ function selectSample(n) {
   by('samples').value = String(n);
   by('data').value = demo.examples[n];
   by('distinct').checked = false;
-  by('repeat').value = n === 0 || n === 4 ? '1000' : '1';
+  by('repeat').value = n === 0 || n === 4 || n === 5 ? '1000' : '1';
+  clearReading();
   calc();
 }
 function externalInput() {
   revision++;
+  clearReading();
   by('keep').value = '100';
   if (sample !== null) {
     rates = { A: {}, B: {} };
@@ -627,7 +859,29 @@ by('samples').addEventListener('change', (ev) => {
   else if (sample != null) ev.target.value = String(sample);
 });
 by('data').addEventListener('input', externalInput);
-by('distinct').addEventListener('change', calc);
+by('distinct').addEventListener('change', () => {
+  clearReading();
+  calc();
+});
+by('readTotal').addEventListener('input', () => {
+  by('keep').value = '100';
+  render();
+});
+by('resetReading').addEventListener('click', () => useReading('', 'readTotal'));
+by('backToRange').addEventListener('click', () => {
+  useReading('');
+  by(windowReport ? 'windowTitle' : 'readTotal').focus();
+});
+by('inclusive').addEventListener('change', () => useReading(''));
+for (const [id, key] of [
+  ['lowReading', 'minimum'],
+  ['highReading', 'maximum'],
+]) {
+  by(id).addEventListener('click', () => {
+    const value = current && Receipt.readLimits(current, by('inclusive').checked)?.[key];
+    if (value != null) useReading(value, 'readTotal');
+  });
+}
 by('repeat').addEventListener('input', render);
 by('keep').addEventListener('input', simulate);
 by('cacheLink').addEventListener('click', () => by(scenario ? 'keep' : 'B-input').focus());
@@ -695,9 +949,9 @@ for (const [id, key, n] of [
   });
 }
 by('download').addEventListener('click', () => {
-  if (!report) return;
+  if (!report && !windowReport) return;
   const entry = {
-    ...report,
+    ...(report || windowReport),
     ...(scenario ? { cacheScenario: scenario } : {}),
     exampleUsage: sample !== null,
     rateSource: custom ? 'manual' : sample === 3 ? 'published-credit-snapshot-2026-12-26' : 'example',
@@ -705,4 +959,4 @@ by('download').addEventListener('click', () => {
   saveFile(JSON.stringify(entry, null, 2) + '\n', 'application/json', 'usage-receipt.json');
 });
 translate();
-selectSample(initial?.[2] ? 4 : 0);
+selectSample(initial?.[2] === '/missing' ? 5 : initial?.[2] === '/csv' ? 4 : 0);
